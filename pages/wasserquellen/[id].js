@@ -9,6 +9,9 @@ import{getWaterIcon}from'../../lib/waterIcons'
 import{useAuth}from'../../lib/AuthContext'
 import{supabase}from'../../lib/supabase'
 import{WATER_COLORS,bestDistance,roadLabel,formatCoords,reverseGeocode}from'../../lib/water'
+import WaterReviews from'../../components/WaterReviews'
+import{drinkNotes}from'../../lib/waterReviews'
+import reviewStyles from'../../styles/WaterReviews.module.css'
 import styles from'../../styles/KommuneProfil.module.css'
 import supplyStyles from'../../styles/Karte.module.css'
 const MiniMap=dynamic(()=>import('../../components/MiniMap'),{ssr:false,loading:()=><div className={styles.mapPlaceholder}><Icon name="karte" size={36}/></div>})
@@ -22,6 +25,7 @@ const[loading,setLoading]=useState(true)
 const[address,setAddress]=useState(null)
 const[addressLoading,setAddressLoading]=useState(false)
 const[imgFailed,setImgFailed]=useState(false)
+const[sum,setSum]=useState(null)
 
 useEffect(()=>{
 if(!user||!id)return
@@ -119,7 +123,9 @@ style={{position:'absolute',bottom:-52,right:28,width:150,height:104,borderRadiu
 :dw==='no'?'⚠️ Laut OpenStreetMap kein Trinkwasser.'
 :'❔ Trinkbarkeit ungeprüft — vor dem Trinken abkochen oder filtern.'}
 </p>
+{drinkNotes(w,sum||{}).map(n=><p key={n.text}className={n.warn?reviewStyles.warn:reviewStyles.note}>{n.text}</p>)}
 </div>
+<WaterReviews key={w.osm_id}osmId={w.osm_id}onSummary={setSum}/>
 {w.wiki_url&&(
 <div className={styles.section}>
 <div className={styles.sectionTitle}>Hintergrund{w.wiki_title?`: ${w.wiki_title}`:''}</div>

@@ -49,7 +49,7 @@ return(
 <div className={styles.meta}>
 <span className={`badge ${getTypBadge(k.typ)}`}>{k.typ}</span>
 <span className={styles.loc}><Icon name="standort"/> {k.ort}{k.region?`, ${k.region}`:''} · {k.land}</span>
-<span className={styles.founded}>{t('profile_since')} {k.jahr}</span>
+{k.jahr&&<span className={styles.founded}>{t('profile_since')} {k.jahr}</span>}
 </div>
 {foto&&<a href={foto.page} target="_blank" rel="noopener noreferrer" className={styles.fotoCredit}>Foto: {foto.autor} · {foto.lizenz} · Wikimedia Commons</a>}
 </div>
@@ -63,8 +63,8 @@ return(
 {isInactive&&<div className={styles.inactiveBanner}><span>⚫</span><div>{t('profile_inactive_banner')}</div><button className={styles.inviteBtn}>{t('profile_invite')}</button></div>}
 
 <div className={styles.statsRow}>
-<div className={styles.statCell}><div className={styles.statN}>{k.members}</div><div className={styles.statL}>{t('profile_members')}</div></div>
-<div className={styles.statCell}><div className={styles.statN}>{k.jahr}</div><div className={styles.statL}>{t('profile_since')}</div></div>
+<div className={styles.statCell}><div className={styles.statN}>{k.members??'—'}</div><div className={styles.statL}>{t('profile_members')}</div></div>
+<div className={styles.statCell}><div className={styles.statN}>{k.jahr??'—'}</div><div className={styles.statL}>{t('profile_since')}</div></div>
 <div className={styles.statCell}><div className={styles.statN}>{isActive?k.angebote:'—'}</div><div className={styles.statL}>{t('nav_offers')}</div></div>
 <div className={styles.statCell}>
 <div className={styles.statN}style={{fontSize:18}}>{besucher.icon}</div>
