@@ -1,0 +1,28 @@
+.stars{color:#E9AD55;letter-spacing:1px}
+.off{color:var(--border);-webkit-text-stroke:1px #B8802C}
+.summary{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.muted{font-size:12px;color:var(--muted)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin:10px 0}
+.photo{position:relative;border-radius:10px;overflow:hidden;background:var(--gl)}
+.photo img{display:block;width:100%;height:110px;object-fit:cover}
+.photo figcaption{font-size:11px;color:var(--muted);padding:3px 8px}
+.photo button{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:50%;border:none;background:rgba(0,0,0,.6);color:#fff}
+.form{background:var(--surface);border:.5px solid var(--border);border-radius:12px;padding:14px;margin:12px 0}
+.pick button{background:none;border:none;font-size:34px;line-height:1;padding:4px 5px}
+.pick .on{color:#E9AD55}
+.label{font-size:13px;font-weight:500;margin:10px 0 6px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip,.chipOn{padding:9px 12px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--text);font-size:13px}
+.chipOn{border-color:var(--g);background:var(--gl);font-weight:600}
+.check{display:flex;align-items:center;gap:8px;font-size:13px;margin:12px 0}
+.form textarea{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);resize:vertical}
+.err{font-size:13px;color:#c0392b;margin:8px 0}
+.review{border-top:.5px solid var(--border);padding:12px 0}
+.head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
+.del{margin-left:auto;background:none;border:none;color:var(--muted);font-size:12px;text-decoration:underline;padding:6px}
+.tag{font-size:12px;color:var(--muted);margin-top:2px}
+.text{font-size:14px;margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.note{font-size:13px;margin-top:6px}
+.warn{font-size:12px;color:#c0392b;background:rgba(231,76,60,.08);border-radius:6px;padding:6px 10px;margin-top:6px}
+.pick{white-space:nowrap}

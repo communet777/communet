@@ -5,6 +5,7 @@ import styles from '../styles/Karte.module.css'
 import { WATER_COLORS, bestDistance, roadLabel, formatCoords } from '../lib/water'
 import TypIcon from './TypIcon'
 import { getWaterIcon } from '../lib/waterIcons'
+import { fetchReviews, summarize, drinkNotes } from '../lib/waterReviews'
 
 export default function WaterPopup({ w, onClose }) {
   const color = WATER_COLORS[w.typ] || '#5a8898'
@@ -13,6 +14,13 @@ export default function WaterPopup({ w, onClose }) {
   const route = `https://www.google.com/maps/dir/?api=1&destination=${w.lat},${w.lon}`
   const [imgFailed, setImgFailed] = useState(false)
   useEffect(() => { setImgFailed(false) }, [w.wiki_image_url])
+  const [sum, setSum] = useState(null)
+  useEffect(() => {
+    let alive = true
+    setSum(null)
+    fetchReviews(w.osm_id).then(l => { if (alive) setSum(summarize(l)) }).catch(() => {})
+    return () => { alive = false }
+  }, [w.osm_id])
   const showWikiImg = !!w.wiki_image_url && !imgFailed
   const creditParts = [w.wiki_image_author, w.wiki_image_license].filter(Boolean)
   const creditText = creditParts.length ? `Foto: ${creditParts.join(', ').slice(0, 80)} (Wikimedia)` : 'Foto: Wikimedia Commons'
@@ -49,6 +57,8 @@ export default function WaterPopup({ w, onClose }) {
           : dw === 'no' ? '⚠️ Laut OpenStreetMap kein Trinkwasser'
           : '❔ Trinkbarkeit ungeprüft, vor dem Trinken abkochen oder filtern'}
       </div>
+      {sum?.n > 0 && <div className={styles.popupDesc}>⭐ {sum.avg.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ({sum.n})</div>}
+      {drinkNotes(w, sum || {}).map(n => <div key={n.text} className={n.warn ? styles.popupWarn : styles.popupDesc}>{n.text}</div>)}
       <a href={route} target="_blank" rel="noopener noreferrer" className={styles.popupBtn} style={{ background: color }}>🧭 Route planen</a>
       <Link href={`/wasserquellen/${encodeURIComponent(w.osm_id)}`} style={{ textAlign: 'center', fontSize: 12, color: 'var(--g)', marginTop: 2 }}>Quelle öffnen →</Link>
       {w.wiki_url && (
