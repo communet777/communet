@@ -42,8 +42,11 @@ export default function Login() {
     setStatus('loading')
     setError('')
     const { error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) { setError('E-Mail oder Passwort falsch.'); setStatus('idle') }
-    else router.push('/profil')
+    if (error) { setError('E-Mail oder Passwort falsch.'); setStatus('idle'); return }
+    // Nach der Anmeldung zurück zur Ahnenbibliothek, wenn man von dort kam (nur diese eine Seite ist erlaubt)
+    let weiter = null
+    try { weiter = sessionStorage.getItem('nachLogin'); sessionStorage.removeItem('nachLogin') } catch (e) {}
+    router.push(weiter === '/ahnen-zugang' ? '/ahnen-zugang' : '/profil')
   }
 
   async function handleRegister(e) {
