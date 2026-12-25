@@ -78,7 +78,7 @@ export default function Profil() {
             <div className={styles.since}>Mitglied seit {since}</div>
             <div className={styles.divider}/>
             <ProfileSwitcher style={{width:'100%',maxWidth:'none',marginBottom:10}}/>
-            {profile?.hidden && <div className={styles.meta}>🔒 Versteckt – nur für dich und eingeladene Mitglieder</div>}
+            {profile?.hidden && <div className={styles.meta}>🔒 Versteckt – nur für Bewohner und Gäste sichtbar</div>}
             <Link href={isKommune ? `/profil/kommune?id=${active?.id}` : '/profil/bearbeiten'} className={styles.btnPrimary}>Profil bearbeiten</Link>
             {isKommune && <Link href={`/profil/mitglieder?id=${active?.id}`} className={styles.btnSecondary} style={{marginTop:8}}>👥 Mitglieder &amp; Rollen</Link>}
             <div className={styles.actions}>
