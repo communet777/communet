@@ -922,6 +922,15 @@ function Aufgaben({ pid, user, members, versteckt, setMsg }) {
   const [pf, setPf] = useState('alle')
   const [neuProjekt, setNeuProjekt] = useState({ art: 'termin', titel: '', laufend: false, ort_id: '', datum: '', bis: '', uhrzeit: '', typ: 'Veranstaltung', sichtbarkeit: 'bewohner' })
   const [tRefresh, setTRefresh] = useState(0)
+  const [toast, setToast] = useState('')
+  const toastTimer = useRef(null)
+  const detailRef = useRef(null)
+  function bestaetigen(text, zumEintrag) {
+    setToast(text)
+    clearTimeout(toastTimer.current)
+    toastTimer.current = setTimeout(() => setToast(''), 3500)
+    if (zumEintrag) setTimeout(() => detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350)
+  }
   const [f, setF] = useState({ titel: '', projekt_id: '', zustaendig: '', faellig: '', intervall: 0, ort_id: '' })
   const heute = dayKey(new Date())
 
@@ -967,6 +976,7 @@ function Aufgaben({ pid, user, members, versteckt, setMsg }) {
     await load()
     setPf(pr.id)
     setF(x => ({ ...x, projekt_id: pr.id }))
+    bestaetigen(`✓ ${n.art === 'termin' ? 'Termin' : 'Projekt'} „${n.titel.trim()}“ angelegt${n.art === 'termin' ? ' und im Kalender eingetragen' : ''}`, true)
   }
 
 
@@ -980,6 +990,7 @@ function Aufgaben({ pid, user, members, versteckt, setMsg }) {
       setMsg('')
       setF({ ...f, titel: '', faellig: '' })
       setPf(ziel.id); setTRefresh(r => r + 1)
+      bestaetigen(`✓ Aufgabe „${f.titel.trim()}“ zu „${ziel.titel}“ hinzugefügt`, true)
       return
     }
     const iv = Number(f.intervall) || null
@@ -988,6 +999,7 @@ function Aufgaben({ pid, user, members, versteckt, setMsg }) {
     if (error) { setMsg('Speichern fehlgeschlagen: ' + error.message); return }
     setMsg('')
     setF({ titel: '', projekt_id: f.projekt_id, zustaendig: '', faellig: '', intervall: 0, ort_id: f.ort_id })
+    bestaetigen(`✓ Aufgabe „${f.titel.trim()}“ angelegt`)
     load()
   }
 
@@ -1077,6 +1089,8 @@ function Aufgaben({ pid, user, members, versteckt, setMsg }) {
         <button type="button" style={pill(pf === 'ohne')} onClick={() => setPf('ohne')}>Einzelne Aufgaben</button>
       </div>
 
+      <div ref={detailRef} style={{ scrollMarginTop: 16 }}/>
+      {toast && <div role="status" aria-live="polite" style={{ position: 'fixed', left: '50%', bottom: 96, transform: 'translateX(-50%)', zIndex: 1000, background: '#173F4A', color: '#fff', padding: '12px 18px', borderRadius: 12, fontSize: 14, fontWeight: 600, boxShadow: '0 6px 20px rgba(0,0,0,0.25)', maxWidth: 'calc(100vw - 32px)', textAlign: 'center' }}>{toast}</div>}
       {gewaehlt && <ProjektTermin key={gewaehlt.id + '-' + tRefresh} pid={pid} user={user} projekt={gewaehlt} versteckt={versteckt} setMsg={setMsg}
         onVerknuepft={offer_id => setProjekte(list => list.map(p => p.id === gewaehlt.id ? { ...p, offer_id } : p))}/>}
 
