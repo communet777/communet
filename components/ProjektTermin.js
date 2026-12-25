@@ -27,8 +27,10 @@ export default function ProjektTermin({ pid, user, projekt, versteckt, setMsg, o
   }, [projekt.offer_id])
 
   useEffect(() => {
-    supabase.from('profiles').select('owner_id').eq('id', pid).maybeSingle().then(({ data }) => setIsOwner(data?.owner_id === user.id))
-  }, [pid, user.id])
+    // Chat und Dateien: alle Bewohner (Prüfung in der Datenbank)
+    if (!projekt.offer_id) { setIsOwner(false); return }
+    supabase.rpc('offer_chat_access', { p_offer: projekt.offer_id }).then(({ data }) => setIsOwner(!!data))
+  }, [pid, user.id, projekt.offer_id])
 
   async function anlegen(e) {
     e.preventDefault()
