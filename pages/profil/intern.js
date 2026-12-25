@@ -5,6 +5,7 @@ import Nav from '../../components/Nav'
 import { syncFaellige } from '../../lib/icalSync'
 import Dokumente from '../../components/Dokumente'
 import Raeume from '../../components/Raeume'
+import ProjektTermin from '../../components/ProjektTermin'
 import { useAuth } from '../../lib/AuthContext'
 import { supabase } from '../../lib/supabase'
 import styles from '../../styles/ProfilBearbeiten.module.css'
@@ -177,7 +178,7 @@ export function InternInhalt({ pid, user, onName }) {
           {tab === 'karte' && bewohner && <Karte pid={pid} setMsg={setMsg} startOrt={typeof router.query.ort === 'string' ? router.query.ort : null}/>}
           {tab === 'raeume' && bewohner && <Raeume pid={pid} setMsg={setMsg}/>}
           {tab === 'dokumente' && bewohner && <Dokumente pid={pid} setMsg={setMsg}/>}
-          {tab === 'aufgaben' && bewohner && <Aufgaben pid={pid} user={user} members={members} setMsg={setMsg}/>}
+          {tab === 'aufgaben' && bewohner && <Aufgaben pid={pid} user={user} members={members} versteckt={versteckt} setMsg={setMsg}/>}
         </div>
       )}
     </div>
@@ -240,7 +241,7 @@ function Kalender({ pid, bewohner, versteckt, setMsg }) {
     setTermine(data || [])
     // Eigene Angebote der Gemeinschaft (z. B. Workaway) erscheinen automatisch als Termine
     const von = dayKey(rasterStart), bis = dayKey(rasterEnde)
-    const { data: off } = await supabase.from('offers').select('id,titel,typ,von,bis,datum,uhrzeit,ort').eq('kommune_id', pid)
+    const { data: off } = await supabase.from('offers').select('id,titel,typ,von,bis,datum,uhrzeit,ort,sichtbarkeit').eq('kommune_id', pid)
       .or(`and(von.lte.${bis},bis.gte.${von}),and(datum.gte.${von},datum.lte.${bis})`)
     setAngebote(off || [])
   }
@@ -297,7 +298,7 @@ function Kalender({ pid, bewohner, versteckt, setMsg }) {
   const angebotTermine = angebote.map(o => {
     const a = o.von || o.datum, b = o.bis || o.datum
     const einTag = !o.von && o.datum
-    return { id: 'ang-' + o.id, angebot: o.id, art: 'termin', titel: o.titel, beschreibung: o.typ ? `Angebot (${o.typ})` : 'Angebot', gruppe: ANGEBOT_GRUPPE, sichtbarkeit: versteckt ? 'gast' : 'oeffentlich', ort: o.ort,
+    return { id: 'ang-' + o.id, angebot: o.id, art: 'termin', titel: o.titel, beschreibung: o.typ ? `Angebot (${o.typ})` : 'Angebot', gruppe: ANGEBOT_GRUPPE, sichtbarkeit: versteckt && o.sichtbarkeit === 'oeffentlich' ? 'gast' : o.sichtbarkeit, ort: o.ort,
       beginn: new Date(`${a}T${einTag && o.uhrzeit ? o.uhrzeit.slice(0, 5) : '00:00'}`).toISOString(), ende: new Date(`${b}T23:59`).toISOString() }
   })
   // Die importierten deutschen Feiertage aus kalender.digital werden nicht angezeigt
@@ -771,7 +772,7 @@ function Karte({ pid, setMsg, startOrt }) {
 }
 
 // ---------------------------------------------------------------- Aufgaben & Projekte
-function Aufgaben({ pid, user, members, setMsg }) {
+function Aufgaben({ pid, user, members, versteckt, setMsg }) {
   const [projekte, setProjekte] = useState([])
   const [aufgaben, setAufgaben] = useState([])
   const [raeume, setRaeume] = useState([])
@@ -839,6 +840,9 @@ function Aufgaben({ pid, user, members, setMsg }) {
   }
 
   const sicht = aufgaben.filter(a => pf === 'alle' || (pf === 'ohne' ? !a.projekt_id : a.projekt_id === pf))
+  // Projekt mit Termin: Aufgaben laufen über den Termin. Bereits vorhandene Aufgaben bleiben sichtbar.
+  const gewaehlt = projekte.find(p => p.id === pf)
+  const nurTermin = !!gewaehlt?.offer_id && sicht.length === 0
   const pill = on => ({ ...btn, background: on ? 'var(--text)' : 'var(--card)', color: on ? 'var(--bg)' : 'var(--text)', border: '1px solid var(--border)', borderRadius: 999 })
   const sortiert = liste => [...liste].sort((a, b) => (a.faellig || '9999') < (b.faellig || '9999') ? -1 : 1)
 
@@ -852,6 +856,10 @@ function Aufgaben({ pid, user, members, setMsg }) {
         <button type="button" style={pill(pf === 'ohne')} onClick={() => setPf('ohne')}>Ohne Projekt</button>
       </div>
 
+      {gewaehlt && <ProjektTermin key={gewaehlt.id} pid={pid} user={user} projekt={gewaehlt} versteckt={versteckt} setMsg={setMsg}
+        onVerknuepft={offer_id => setProjekte(list => list.map(p => p.id === gewaehlt.id ? { ...p, offer_id } : p))}/>}
+
+      {!nurTermin && <>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
         <form onSubmit={projektAnlegen} style={{ ...card, flex: '1 1 260px', margin: 0, display: 'grid', gap: 8 }}>
           <strong>Neues Projekt</strong>
@@ -904,6 +912,7 @@ function Aufgaben({ pid, user, members, setMsg }) {
           )
         })}
       </div>
+      </>}
     </div>
   )
 }
