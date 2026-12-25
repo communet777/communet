@@ -161,7 +161,7 @@ export function InternInhalt({ pid, user, onName }) {
     })()
   }, [user, pid])
 
-  const tabs = bewohner ? [['kalender', 'Kalender'], ['karte', 'Karte'], ['raeume', 'Räume'], ['aufgaben', 'Aufgaben & Projekte'], ['dokumente', 'Dokumente']] : [['kalender', 'Kalender']]
+  const tabs = bewohner ? [['kalender', 'Kalender'], ['aufgaben', 'Aufgaben & Projekte'], ['karte', 'Karte'], ['raeume', 'Räume'], ['dokumente', 'Dokumente']] : [['kalender', 'Kalender']]
   const tabStyle = on => ({ ...btn, background: on ? 'var(--text)' : 'var(--card)', color: on ? 'var(--bg)' : 'var(--text)', border: '1px solid var(--border)', borderRadius: 999, padding: '8px 16px' })
 
   return (
@@ -174,7 +174,7 @@ export function InternInhalt({ pid, user, onName }) {
             {tabs.map(([v, l]) => <button key={v} type="button" onClick={() => setTab(v)} aria-pressed={tab === v} style={tabStyle(tab === v)}>{l}</button>)}
           </div>
           {msg && <p style={{ color: '#b3261e', fontSize: 13 }}>{msg}</p>}
-          {tab === 'kalender' && <Kalender key={'k' + refresh} pid={pid} bewohner={bewohner} versteckt={versteckt} setMsg={setMsg}/>}
+          {tab === 'kalender' && <Kalender key={'k' + refresh} pid={pid} bewohner={bewohner} versteckt={versteckt} setMsg={setMsg} onProjekt={() => setTab('aufgaben')}/>}
           {tab === 'karte' && bewohner && <Karte pid={pid} setMsg={setMsg} startOrt={typeof router.query.ort === 'string' ? router.query.ort : null}/>}
           {tab === 'raeume' && bewohner && <Raeume pid={pid} setMsg={setMsg}/>}
           {tab === 'dokumente' && bewohner && <Dokumente pid={pid} setMsg={setMsg}/>}
@@ -212,7 +212,7 @@ export default function Intern() {
 // ---------------------------------------------------------------- Kalender
 const LEER = { art: 'anwesenheit', titel: '', gruppe: '', datum: '', datumBis: '', von: '', bis: '', ort: '', beschreibung: '', sichtbarkeit: 'bewohner' }
 
-function Kalender({ pid, bewohner, versteckt, setMsg }) {
+function Kalender({ pid, bewohner, versteckt, setMsg, onProjekt }) {
   const [monat, setMonat] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) })
   const [termine, setTermine] = useState([])
   const [artFilter, setArtFilter] = useState('anwesenheit')
@@ -352,23 +352,23 @@ function Kalender({ pid, bewohner, versteckt, setMsg }) {
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <select value={artFilter} onChange={e => setArtFilter(e.target.value)} aria-label="Art filtern" style={{ ...input, width: 'auto' }}>
-            <option value="alle">Termine und Anwesenheit</option>
-            <option value="termin">Nur Termine</option>
-            <option value="anwesenheit">Nur Anwesenheit</option>
+            <option value="alle">Alles zeigen</option>
+            <option value="termin">Nur Termine und Projekte</option>
+            <option value="anwesenheit">Nur wer da ist (+ Projekte)</option>
           </select>
           <select value={visFilter} onChange={e => setVisFilter(e.target.value)} aria-label="Sichtbarkeit filtern" style={{ ...input, width: 'auto' }}>
             <option value="alle">Alle Sichtbarkeiten</option>
             {visOptionen.map(v => <option key={v.value} value={v.value}>{v.label}</option>)}
           </select>
-          {bewohner && <button type="button" style={btn} onClick={() => setNeu(n => !n)}>{neu ? 'Abbrechen' : '+ Eintrag'}</button>}
+          {bewohner && <button type="button" style={btn} onClick={() => { setF(x => ({ ...x, art: 'anwesenheit' })); setNeu(n => !n) }}>{neu ? 'Abbrechen' : '+ Anwesenheit'}</button>}
+          {bewohner && onProjekt && <button type="button" style={btnLight} onClick={onProjekt}>+ Projekt / Termin</button>}
         </div>
       </div>
 
       {neu && bewohner && (
         <form onSubmit={speichern} style={{ ...card, display: 'grid', gap: 10 }}>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button type="button" style={f.art === 'anwesenheit' ? btn : btnLight} onClick={() => setF({ ...f, art: 'anwesenheit' })}>Anwesenheit: wer ist wann da</button>
-            <button type="button" style={f.art === 'termin' ? btn : btnLight} onClick={() => setF({ ...f, art: 'termin' })}>Termin</button>
+            <strong>Anwesenheit eintragen: wer ist wann da</strong>
           </div>
           <div>
             <label style={label}>{f.art === 'anwesenheit' ? 'Wer ist da? (Namen)' : 'Titel'}</label>
