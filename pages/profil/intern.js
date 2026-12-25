@@ -259,6 +259,18 @@ function Kalender({ pid, bewohner, versteckt, setMsg, onProjekt }) {
     })()
   }, [pid, termine.length])
 
+  // Nächte-Zähler: bis Ende Oktober Vorjahr + laufendes Jahr, ab November laufendes + nächstes Jahr
+  const jetzt = new Date()
+  const basisJahr = jetzt.getMonth() >= 10 ? jetzt.getFullYear() : jetzt.getFullYear() - 1
+  const zaehlJahre = [basisJahr, basisJahr + 1]
+  const [anwAlle, setAnwAlle] = useState([])
+  useEffect(() => {
+    const a = new Date(basisJahr, 0, 1).toISOString(), b = new Date(basisJahr + 2, 0, 1).toISOString()
+    supabase.from('kommune_termine').select('titel,gruppe,beginn,ende').eq('kommune_id', pid).eq('art', 'anwesenheit')
+      .lt('beginn', b).or(`ende.gte.${a},beginn.gte.${a}`).limit(5000)
+      .then(({ data }) => setAnwAlle((data || []).filter(t => t.gruppe !== 'Feiertage')))
+  }, [pid, termine.length])
+
   async function speichern(e) {
     e.preventDefault()
     if (!f.titel.trim() || !f.datum) return
@@ -317,6 +329,24 @@ function Kalender({ pid, bewohner, versteckt, setMsg, onProjekt }) {
   const zeit = t => new Date(t.beginn).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
   const datum = d => d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: 'long' })
 
+  const naechte = (() => {
+    const m = new Map()
+    for (const t of anwAlle) {
+      const key = t.gruppe || t.titel
+      if (!m.has(key)) m.set(key, new Set())
+      const set = m.get(key)
+      const s0 = startOfDay(new Date(t.beginn))
+      let e0 = t.ende ? startOfDay(new Date(t.ende)) : s0
+      const n = Math.max(1, diffDays(s0, e0))
+      for (let i = 0; i < n && i < 800; i++) set.add(dayKey(addDays(s0, i)))
+    }
+    const zeilen = [...m.entries()].map(([name, set]) => {
+      const proJahr = zaehlJahre.map(y => [...set].filter(d => d.startsWith(y + '-')).length)
+      return { name, proJahr, istGruppe: anwAlle.some(t => t.gruppe === name) }
+    }).filter(z => z.proJahr.some(n => n > 0))
+    return zeilen.sort((a, b) => (b.proJahr[0] + b.proJahr[1]) - (a.proJahr[0] + a.proJahr[1]))
+  })()
+
   const wochenListe = Array.from({ length: wochen }, (_, w) => {
     const ws = addDays(rasterStart, w * 7)
     const segs = sichtbar
@@ -338,7 +368,7 @@ function Kalender({ pid, bewohner, versteckt, setMsg, onProjekt }) {
   })
 
   const gewaehlt = alle.find(t => t.id === sel)
-  const liste = sichtbar.filter(t => t.e >= monat && t.s < new Date(monat.getFullYear(), monat.getMonth() + 1, 1))
+  const liste = sichtbar.filter(t => (t.art !== 'anwesenheit' || t.feiertag) && t.e >= monat && t.s < new Date(monat.getFullYear(), monat.getMonth() + 1, 1))
   const kopf = { fontSize: 12, fontWeight: 600, color: 'var(--muted)', padding: '2px 4px' }
 
   return (
@@ -413,7 +443,8 @@ function Kalender({ pid, bewohner, versteckt, setMsg, onProjekt }) {
         </div>
       )}
 
-      <div style={{ overflowX: 'auto' }}>
+      <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+      <div style={{ overflowX: 'auto', flex: '1 1 680px', minWidth: 0 }}>
         <div style={{ minWidth: 680 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4, marginBottom: 4 }}>
             {['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(d => <div key={d} style={kopf}>{d}</div>)}
@@ -449,6 +480,27 @@ function Kalender({ pid, bewohner, versteckt, setMsg, onProjekt }) {
         </div>
       </div>
 
+      <aside style={{ ...card, flex: '0 1 240px', minWidth: 220, margin: 0 }}>
+        <div style={{ fontWeight: 600, marginBottom: 8 }}>🌙 Nächte im Haus</div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '6px 12px', fontSize: 13, alignItems: 'center' }}>
+          <span/>{zaehlJahre.map(y => <span key={y} style={{ fontWeight: 600, textAlign: 'right' }}>{y}</span>)}
+          {naechte.map(z => {
+            const c = z.istGruppe ? farbeGruppe(z.name) : ['#E4E4E4', '#222222']
+            return [
+              <span key={z.name + 'n'} style={{ display: 'flex', gap: 6, alignItems: 'center', minWidth: 0 }}><span style={{ width: 10, height: 10, borderRadius: 5, background: c[0], border: '1px solid ' + c[1] + '33', flex: '0 0 auto' }}/><span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{z.name}</span></span>,
+              ...z.proJahr.map((n, i) => <span key={z.name + i} style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{n}</span>),
+            ]
+          })}
+          {naechte.length > 0 && [
+            <strong key="sn">Gesamt</strong>,
+            ...zaehlJahre.map((y, i) => <strong key={'s' + y} style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{naechte.reduce((a, z) => a + z.proJahr[i], 0)}</strong>),
+          ]}
+        </div>
+        {naechte.length === 0 && <div style={{ fontSize: 13, color: 'var(--muted)' }}>Noch keine Anwesenheit eingetragen.</div>}
+        <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 8 }}>Pro Gruppe gezählt: Anreise bis Abreise; wenn mehrere einer Gruppe gleichzeitig da sind, zählt die Nacht einmal.</div>
+      </aside>
+      </div>
+
       {gewaehlt && (
         <div style={{ ...card, marginTop: 12, display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', alignItems: 'flex-start' }}>
           <div style={{ minWidth: 0 }}>
@@ -476,8 +528,8 @@ function Kalender({ pid, bewohner, versteckt, setMsg, onProjekt }) {
         <span style={{ color: 'var(--muted)' }}>Anwesenheit hat die Farbe der Gruppe.</span>
       </div>
 
-      <div style={{ fontSize: 13, fontWeight: 600, margin: '8px 0' }}>Einträge im {MONATE[monat.getMonth()]} ({liste.length})</div>
-      {liste.length === 0 && <p style={{ color: 'var(--muted)', fontSize: 13 }}>Keine Einträge in diesem Monat.</p>}
+      <div style={{ fontSize: 13, fontWeight: 600, margin: '8px 0' }}>Termine im {MONATE[monat.getMonth()]} ({liste.length})</div>
+      {liste.length === 0 && <p style={{ color: 'var(--muted)', fontSize: 13 }}>Keine Termine in diesem Monat.</p>}
       {liste.map(t => (
         <button key={t.id} type="button" onClick={() => setSel(t.id)} style={{ ...card, display: 'block', width: '100%', textAlign: 'left', border: 'none', cursor: 'pointer', color: 'var(--text)', borderLeft: `6px solid ${t.farbe[1]}` }}>
           <div style={{ fontWeight: 600 }}>{t.titel}</div>
