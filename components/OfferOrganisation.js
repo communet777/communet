@@ -569,6 +569,60 @@ function Rides({ offer, asId, isOwner }) {
   )
 }
 
+// Zähler für Neues je Reiter (wie bei WhatsApp): was man noch nicht gesehen hat.
+// Chat nutzt den Lesestand auf dem Server, die anderen Reiter merken sich die gesehenen Einträge im Browser.
+const gesehenKey = (asId, offerId, tab) => `cn-gesehen:${asId}:${offerId}:${tab}`
+function gesehenLesen(k) { try { const v = window.localStorage.getItem(k); return v ? new Set(JSON.parse(v)) : new Set() } catch { return new Set() } }
+function gesehenSchreiben(k, ids) { try { window.localStorage.setItem(k, JSON.stringify([...ids].slice(-2000))) } catch {} }
+
+function useNeu(offer, asId, chat, cur, taskIds, dishIds) {
+  const [extra, setExtra] = useState({ ablauf: [], anreise: [], dateien: [] })
+  const [chatNeu, setChatNeu] = useState(0)
+  const [tick, setTick] = useState(0)
+  const laden = useCallback(async () => {
+    const [sch, rides, files] = await Promise.all([
+      supabase.from('offer_schedule').select('id').eq('offer_id', offer.id),
+      supabase.rpc('offer_rides_list', { p_offer: offer.id, p_as: asId }),
+      chat ? supabase.from('offer_files').select('id').eq('offer_id', offer.id) : { data: [] },
+    ])
+    setExtra({ ablauf: (sch.data || []).map(x => x.id), anreise: (rides.data || []).map(x => x.id), dateien: (files.data || []).map(x => x.id) })
+    if (chat) {
+      const [{ data: lr }, { data: msgs }] = await Promise.all([
+        supabase.rpc('offer_chat_last_read', { p_offer: offer.id }),
+        supabase.rpc('offer_chat_page', { p_offer: offer.id, p_as: asId, p_limit: 50 }),
+      ])
+      setChatNeu((msgs || []).filter(m => !m.mine && (!lr || m.created_at > lr)).length)
+    }
+  }, [offer.id, asId, chat])
+  useEffect(() => { laden(); const t = setInterval(laden, 15000); return () => clearInterval(t) }, [laden])
+
+  const listen = {
+    ablauf: [...extra.ablauf, ...(offer.essen_modus === 'gemeinschaft' ? dishIds : [])],
+    aufgaben: [...taskIds, ...(offer.essen_modus === 'gemeinschaft' ? [] : dishIds)],
+    anreise: extra.anreise,
+    dateien: extra.dateien,
+  }
+  // Geöffneter Reiter gilt als gesehen
+  useEffect(() => {
+    if (cur === 'chat') { setChatNeu(0); return }
+    const ids = listen[cur]
+    if (!ids) return
+    const k = gesehenKey(asId, offer.id, cur)
+    const set = gesehenLesen(k)
+    let neu = false
+    ids.forEach(id => { if (!set.has(id)) { set.add(id); neu = true } })
+    if (neu) { gesehenSchreiben(k, set); setTick(t => t + 1) }
+  }, [cur, JSON.stringify(listen[cur] || [])])
+
+  const zahl = { chat: cur === 'chat' ? 0 : chatNeu }
+  for (const tab of Object.keys(listen)) {
+    if (tab === cur) { zahl[tab] = 0; continue }
+    const set = gesehenLesen(gesehenKey(asId, offer.id, tab))
+    zahl[tab] = listen[tab].filter(id => !set.has(id)).length
+  }
+  return zahl
+}
+
 export default function OfferOrganisation({ offer, asId, role, chat, onOfferChange }) {
   const isOwner = role === 'owner'
   const modus = offer.essen_modus
@@ -585,6 +639,7 @@ export default function OfferOrganisation({ offer, asId, role, chat, onOfferChan
   ]
   const [tab, setTab] = useState('chat')
   const cur = tabs.some(t => t[0] === tab) ? tab : 'chat'
+  const neu = useNeu(offer, asId, chat, cur, tasks.list.map(t => t.id), store.list.map(d => d.id))
   // Wischen nach links/rechts wechselt den Reiter (nicht in Eingabefeldern)
   const touch = useRef(null)
   function onTouchStart(e) {
@@ -611,8 +666,9 @@ export default function OfferOrganisation({ offer, asId, role, chat, onOfferChan
         {tabs.map(([k, ic, l]) => {
           const on = cur === k
           return (
-            <button key={k} role="tab" aria-selected={on} onClick={() => setTab(k)} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, padding: '8px 2px', borderRadius: 9, border: 'none', background: on ? 'var(--g)' : 'transparent', color: on ? 'white' : 'var(--text)', cursor: 'pointer', minWidth: 0 }}>
+            <button key={k} role="tab" aria-selected={on} onClick={() => setTab(k)} aria-label={neu[k] ? `${l}, ${neu[k]} neu` : l} style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, padding: '8px 2px', borderRadius: 9, border: 'none', background: on ? 'var(--g)' : 'transparent', color: on ? 'white' : 'var(--text)', cursor: 'pointer', minWidth: 0 }}>
               <span aria-hidden style={{ fontSize: 18, lineHeight: 1 }}>{ic}</span>
+              {neu[k] > 0 && <span aria-hidden style={{ position: 'absolute', top: 3, left: 'calc(50% + 8px)', minWidth: 18, height: 18, padding: '0 5px', boxSizing: 'border-box', borderRadius: 9, background: '#E9AD55', color: '#173F4A', fontSize: 11, fontWeight: 700, lineHeight: '18px', textAlign: 'center' }}>{neu[k] > 99 ? '99+' : neu[k]}</span>}
               <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: '-.01em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>{l}</span>
             </button>
           )

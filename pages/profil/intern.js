@@ -160,7 +160,7 @@ export function InternInhalt({ pid, user, onName }) {
     })()
   }, [user, pid])
 
-  const tabs = bewohner ? [['kalender', 'Kalender'], ['aufgaben', 'Projekte & Termine'], ['raeume', 'Räume'], ['dokumente', 'Dokumente']] : [['kalender', 'Kalender']]
+  const tabs = bewohner ? [['kalender', 'Kalender'], ['aufgaben', 'Projekte & Termine'], ['raeume', 'Räume & Karte'], ['dokumente', 'Dokumente']] : [['kalender', 'Kalender']]
   const tabStyle = on => ({ ...btn, background: on ? 'var(--text)' : 'var(--card)', color: on ? 'var(--bg)' : 'var(--text)', border: '1px solid var(--border)', borderRadius: 999, padding: '8px 16px' })
 
   return (
@@ -541,6 +541,7 @@ function Karte({ pid, setMsg, startOrt }) {
   const [pin, setPin] = useState(null)         // { karte, x, y }
   const [pf, setPf] = useState({ titel: '', beschreibung: '' })
   const [neu, setNeu] = useState({})           // Eingabe "Raum anlegen" je Stockwerk
+  const [bearbeiten, setBearbeiten] = useState({})
   const [vorlage, setVorlage] = useState({})
   const [busy, setBusy] = useState(false)
   const [up, setUp] = useState({ titel: '', datei: null })
@@ -796,10 +797,17 @@ function Karte({ pid, setMsg, startOrt }) {
                       </div>
                     )
                   })}
-                  <form onSubmit={e => raumAnlegen(k, e)} style={{ display: 'flex', gap: 6, marginTop: 10 }}>
-                    <input style={{ ...input, flex: 1 }} placeholder={artVon(k) === 'aussen' ? 'z. B. Garten, Scheune' : artVon(k) === 'dach' ? 'z. B. Dachstuhl Nord' : 'Raum anlegen'} value={neu[k.id] || ''} onChange={e => setNeu(n => ({ ...n, [k.id]: e.target.value }))}/>
-                    <button type="submit" style={btn}>+</button>
-                  </form>
+                  {bearbeiten[k.id] ? (
+                    <form onSubmit={e => raumAnlegen(k, e)} style={{ display: 'flex', gap: 6, marginTop: 10, alignItems: 'center' }}>
+                      <input style={{ ...input, flex: 1, height: 36 }} autoFocus placeholder={artVon(k) === 'aussen' ? 'Neuer Bereich, z. B. Garten' : artVon(k) === 'dach' ? 'Neuer Bereich, z. B. Dachstuhl Nord' : 'Neuer Raum'} value={neu[k.id] || ''} onChange={e => setNeu(n => ({ ...n, [k.id]: e.target.value }))}/>
+                      <button type="submit" style={{ ...btn, height: 36 }}>Anlegen</button>
+                      <button type="button" style={{ ...btnLight, height: 36 }} onClick={() => setBearbeiten(b => ({ ...b, [k.id]: false }))}>Fertig</button>
+                    </form>
+                  ) : (
+                    <div style={{ textAlign: 'center', marginTop: 8 }}>
+                      <button type="button" onClick={() => setBearbeiten(b => ({ ...b, [k.id]: true }))} style={{ border: 'none', background: 'none', color: 'var(--muted)', fontSize: 12, cursor: 'pointer', padding: '6px 10px', textDecoration: 'underline' }}>Bearbeiten</button>
+                    </div>
+                  )}
                 </div>
                 {!k.virtuell && bild && liste.length === 0 && (
                   <div style={card}>
