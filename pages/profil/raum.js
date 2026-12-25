@@ -148,9 +148,7 @@ export default function Raum() {
       <div className={styles.container} style={{ maxWidth: 860 }}>
         <div className={styles.header}>
           {kommune.id
-            ? (ort?.karte_id
-              ? <Link href={`/profil/intern?id=${kommune.id}&tab=karte&ort=${oid}`} className={styles.back}>← Zurück zur Karte</Link>
-              : <Link href={`/profil/intern?id=${kommune.id}&tab=raeume`} className={styles.back}>← Zurück zu den Räumen</Link>)
+            ? <Link href={`/profil/intern?id=${kommune.id}&tab=raeume&ort=${oid}`} className={styles.back}>← Zurück zu den Räumen</Link>
             : <Link href="/profil" className={styles.back}>← Profil</Link>}
           <h1 className={styles.title}>{ort ? ort.titel : 'Raum'}</h1>
         </div>

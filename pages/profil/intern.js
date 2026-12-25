@@ -4,7 +4,6 @@ import Link from 'next/link'
 import Nav from '../../components/Nav'
 import { syncFaellige } from '../../lib/icalSync'
 import Dokumente from '../../components/Dokumente'
-import Raeume from '../../components/Raeume'
 import ProjektTermin from '../../components/ProjektTermin'
 import { useAuth } from '../../lib/AuthContext'
 import { supabase } from '../../lib/supabase'
@@ -140,7 +139,7 @@ export function InternInhalt({ pid, user, onName }) {
   const [msg, setMsg] = useState('')
   const [refresh, setRefresh] = useState(0)
 
-  useEffect(() => { const t = router.query.tab; if (['karte', 'aufgaben', 'kalender', 'raeume', 'dokumente'].includes(t)) setTab(t) }, [router.query.tab])
+  useEffect(() => { const t = router.query.tab === 'karte' ? 'raeume' : router.query.tab; if (['aufgaben', 'kalender', 'raeume', 'dokumente'].includes(t)) setTab(t) }, [router.query.tab])
 
   useEffect(() => {
     if (!user || !pid) return
@@ -161,7 +160,7 @@ export function InternInhalt({ pid, user, onName }) {
     })()
   }, [user, pid])
 
-  const tabs = bewohner ? [['kalender', 'Kalender'], ['aufgaben', 'Projekte & Termine'], ['karte', 'Karte'], ['raeume', 'Räume'], ['dokumente', 'Dokumente']] : [['kalender', 'Kalender']]
+  const tabs = bewohner ? [['kalender', 'Kalender'], ['aufgaben', 'Projekte & Termine'], ['raeume', 'Räume'], ['dokumente', 'Dokumente']] : [['kalender', 'Kalender']]
   const tabStyle = on => ({ ...btn, background: on ? 'var(--text)' : 'var(--card)', color: on ? 'var(--bg)' : 'var(--text)', border: '1px solid var(--border)', borderRadius: 999, padding: '8px 16px' })
 
   return (
@@ -175,8 +174,7 @@ export function InternInhalt({ pid, user, onName }) {
           </div>
           {msg && <p style={{ color: '#b3261e', fontSize: 13 }}>{msg}</p>}
           {tab === 'kalender' && <Kalender key={'k' + refresh} pid={pid} bewohner={bewohner} versteckt={versteckt} setMsg={setMsg} onProjekt={() => setTab('aufgaben')}/>}
-          {tab === 'karte' && bewohner && <Karte pid={pid} setMsg={setMsg} startOrt={typeof router.query.ort === 'string' ? router.query.ort : null}/>}
-          {tab === 'raeume' && bewohner && <Raeume pid={pid} setMsg={setMsg}/>}
+          {tab === 'raeume' && bewohner && <Karte pid={pid} setMsg={setMsg} startOrt={typeof router.query.ort === 'string' ? router.query.ort : null}/>}
           {tab === 'dokumente' && bewohner && <Dokumente pid={pid} setMsg={setMsg}/>}
           {tab === 'aufgaben' && bewohner && <Aufgaben pid={pid} user={user} members={members} versteckt={versteckt} setMsg={setMsg}/>}
         </div>
@@ -542,6 +540,8 @@ function Kalender({ pid, bewohner, versteckt, setMsg, onProjekt }) {
 }
 
 // ---------------------------------------------------------------- Karte
+function bereichArt(o) { return o.kategorie === 'dach' || /^dach/i.test(o.titel || '') ? 'dach' : 'aussen' }
+
 function Karte({ pid, setMsg, startOrt }) {
   const [karten, setKarten] = useState([])
   const [urls, setUrls] = useState({})
@@ -575,11 +575,18 @@ function Karte({ pid, setMsg, startOrt }) {
 
   async function loadOrte(kid) {
     if (!kid) { setOrte([]); return }
-    const { data, error } = await supabase.from('kommune_orte').select('*').eq('karte_id', kid).order('created_at')
-    if (error) { setMsg(error.message); return }
-    setOrte(data || [])
+    const real = karten.find(x => x.id === kid)
+    const art = kid === 'v-dach' || real?.titel === 'Dach' ? 'dach' : kid === 'v-aussen' || real?.titel === 'Außenbereich' ? 'aussen' : null
+    const ohneKarte = art ? (await supabase.from('kommune_orte').select('*').eq('kommune_id', pid).is('karte_id', null).order('created_at')).data || [] : []
+    let mitKarte = []
+    if (real) {
+      const { data, error } = await supabase.from('kommune_orte').select('*').eq('karte_id', kid).order('created_at')
+      if (error) { setMsg(error.message); return }
+      mitKarte = data || []
+    }
+    setOrte([...mitKarte, ...ohneKarte.filter(o => bereichArt(o) === art)])
   }
-  useEffect(() => { loadOrte(aktiv); setSel(null); setPin(null); setSetzen(false); setVorlage('') }, [aktiv])
+  useEffect(() => { loadOrte(aktiv); setSel(null); setPin(null); setSetzen(false); setVorlage('') }, [aktiv, karten])
 
   // Rücksprung von der Raumseite: richtige Karte öffnen und den Raum auswählen
   useEffect(() => {
@@ -587,7 +594,10 @@ function Karte({ pid, setMsg, startOrt }) {
     ;(async () => {
       const { data } = await supabase.from('kommune_orte').select('id,karte_id').eq('id', startOrt).maybeSingle()
       setStartDone(true)
-      if (data) { setAktiv(data.karte_id); setTimeout(() => setSel(data.id), 400) }
+      if (data) {
+        const full = data.karte_id ? null : (await supabase.from('kommune_orte').select('titel,kategorie').eq('id', data.id).maybeSingle()).data
+        setAktiv(data.karte_id || (bereichArt(full || {}) === 'dach' ? 'v-dach' : 'v-aussen')); setTimeout(() => setSel(data.id), 400)
+      }
     })()
   }, [startOrt])
 
@@ -653,6 +663,44 @@ function Karte({ pid, setMsg, startOrt }) {
     loadKarten(erster)
   }
 
+  async function planFuerStockwerk(e) {
+    const datei = e.target.files?.[0]
+    e.target.value = ''
+    if (!datei || !k) return
+    setUp(u => ({ ...u, busy: true }))
+    const ext = (datei.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '')
+    const pfad = `${pid}/${crypto.randomUUID()}.${ext}`
+    const { error: e1 } = await supabase.storage.from('kommune-karten').upload(pfad, datei, { contentType: datei.type || undefined })
+    if (e1) { setMsg('Hochladen fehlgeschlagen: ' + e1.message); setUp(u => ({ ...u, busy: false })); return }
+    let neueId = k.id
+    if (k.virtuell) {
+      const { data, error } = await supabase.from('kommune_karten').insert({ kommune_id: pid, titel: k.titel, bild_pfad: pfad, sort: karten.length }).select().single()
+      if (error) { setMsg('Speichern fehlgeschlagen: ' + error.message); setUp(u => ({ ...u, busy: false })); return }
+      neueId = data.id
+    } else {
+      const { error } = await supabase.from('kommune_karten').update({ bild_pfad: pfad }).eq('id', k.id)
+      if (error) { setMsg('Speichern fehlgeschlagen: ' + error.message); setUp(u => ({ ...u, busy: false })); return }
+    }
+    setMsg('')
+    setUp(u => ({ ...u, busy: false }))
+    loadKarten(neueId)
+  }
+
+  const [neuerBereich, setNeuerBereich] = useState('')
+  async function bereichAnlegen(e) {
+    e.preventDefault()
+    if (!neuerBereich.trim() || !k) return
+    const art = k.virtuell ? k.art : (k.titel === 'Dach' ? 'dach' : k.titel === 'Außenbereich' ? 'aussen' : null)
+    const row = art && k.virtuell
+      ? { kommune_id: pid, titel: neuerBereich.trim(), kategorie: art }
+      : { kommune_id: pid, karte_id: k.id, titel: neuerBereich.trim(), kategorie: art || 'raum' }
+    const { error } = await supabase.from('kommune_orte').insert(row)
+    if (error) { setMsg('Speichern fehlgeschlagen: ' + error.message); return }
+    setMsg('')
+    setNeuerBereich('')
+    loadOrte(aktiv)
+  }
+
   async function karteLoeschen(k) {
     if (!window.confirm(`Karte "${k.titel}" mit allen Markierungen löschen?`)) return
     if (k.bild_pfad) await supabase.storage.from('kommune-karten').remove([k.bild_pfad])
@@ -699,28 +747,33 @@ function Karte({ pid, setMsg, startOrt }) {
     loadOrte(aktiv)
   }
 
-  const k = karten.find(x => x.id === aktiv)
+  const stockwerke = [
+    ...karten,
+    ...(karten.some(x => x.titel === 'Außenbereich') ? [] : [{ id: 'v-aussen', titel: 'Außenbereich', virtuell: true, art: 'aussen' }]),
+    ...(karten.some(x => x.titel === 'Dach') ? [] : [{ id: 'v-dach', titel: 'Dach', virtuell: true, art: 'dach' }]),
+  ]
+  const k = stockwerke.find(x => x.id === aktiv)
   const bild = k?.bild_pfad ? urls[k.bild_pfad] : null
   const gewaehlt = orte.find(o => o.id === sel)
   const kurz = (o, i) => o.titel.includes(' · ') ? o.titel.split(' · ')[0].replace(/^(UG|EG|OG|2\.OG) /, '') : String(i + 1)
+  const mitPunkt = orte.filter(o => o.x != null && o.y != null)
 
   return (
     <div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
-        {karten.map(x => <button key={x.id} type="button" onClick={() => setAktiv(x.id)} aria-pressed={aktiv === x.id} style={{ ...btn, background: aktiv === x.id ? 'var(--text)' : 'var(--card)', color: aktiv === x.id ? 'var(--bg)' : 'var(--text)', border: '1px solid var(--border)', borderRadius: 999 }}>{x.titel}</button>)}
-        {karten.length === 0 && <span style={{ color: 'var(--muted)', fontSize: 13 }}>Noch keine Karte. Lade unten einen Grundriss hoch.</span>}
+        {stockwerke.map(x => <button key={x.id} type="button" onClick={() => setAktiv(x.id)} aria-pressed={aktiv === x.id} style={{ ...btn, background: aktiv === x.id ? 'var(--text)' : 'var(--card)', color: aktiv === x.id ? 'var(--bg)' : 'var(--text)', border: '1px solid var(--border)', borderRadius: 999 }}>{x.titel}</button>)}
       </div>
 
       {k && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
-          <div style={{ flex: '3 1 480px', minWidth: 0 }}>
+          <div style={{ flex: '1 1 300px', minWidth: 0 }}>
             {gewaehlt && !pin && (
-              <div style={{ ...card, border: '2px solid var(--g)', marginBottom: 10 }}>
+              <div style={{ ...card, border: '2px solid var(--g)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
                   <strong style={{ fontSize: 16 }}>{gewaehlt.titel}</strong>
                   <button type="button" aria-label="Infobox schließen" onClick={() => setSel(null)} style={{ border: 'none', background: 'none', color: 'var(--muted)', cursor: 'pointer', fontSize: 20, minHeight: 36, minWidth: 36 }}>×</button>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 8, margin: '8px 0' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(90px, 1fr))', gap: 8, margin: '8px 0' }}>
                   <div><span style={label}>Größe</span><strong>{gewaehlt.flaeche_m2 ? `${String(gewaehlt.flaeche_m2).replace('.', ',')} m²` : '–'}</strong></div>
                   <div><span style={label}>Höhe</span><strong>{gewaehlt.hoehe_m ? `${String(gewaehlt.hoehe_m).replace('.', ',')} m` : '–'}</strong></div>
                   <div><span style={label}>Offene Aufgaben</span><strong>{offen[gewaehlt.id] || 0}</strong></div>
@@ -731,62 +784,46 @@ function Karte({ pid, setMsg, startOrt }) {
                 {gewaehlt.beschreibung && <p style={{ margin: '0 0 10px', fontSize: 13, color: 'var(--muted)' }}>{gewaehlt.beschreibung}</p>}
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <Link href={`/profil/raum?id=${gewaehlt.id}`} style={{ ...btn, textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>Raumseite öffnen →</Link>
-                  <button type="button" style={btnLight} onClick={() => ortLoeschen(gewaehlt.id)}>Markierung löschen</button>
+                  <button type="button" style={btnLight} onClick={() => ortLoeschen(gewaehlt.id)}>Löschen</button>
                 </div>
               </div>
             )}
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8, alignItems: 'center' }}>
-              <button type="button" style={btnLight} onClick={() => setZoom(z => Math.max(100, z - 50))} aria-label="Verkleinern">−</button>
-              <span style={{ fontSize: 13, minWidth: 44, textAlign: 'center' }}>{zoom}%</span>
-              <button type="button" style={btnLight} onClick={() => setZoom(z => Math.min(400, z + 50))} aria-label="Vergrößern">+</button>
-              <button type="button" style={setzen ? btn : btnLight} onClick={() => { setSetzen(s => !s); setPin(null) }}>{setzen ? 'Abbrechen' : '+ Markierung setzen'}</button>
-              <button type="button" style={{ ...btnLight, marginLeft: 'auto' }} onClick={() => karteLoeschen(k)}>Karte löschen</button>
-            </div>
-            {setzen && <p style={{ fontSize: 13, color: 'var(--muted)', margin: '0 0 8px' }}>Tippe auf die Stelle im Plan, an die die Markierung soll.</p>}
-            <div style={{ overflow: 'auto', maxHeight: '78vh', border: '1px solid var(--border)', borderRadius: 12, background: '#fff' }}>
-              <div style={{ position: 'relative', width: `${zoom}%`, cursor: setzen ? 'crosshair' : 'default' }} onClick={klick}>
-                {bild ? <img src={bild} alt={k.titel} style={{ display: 'block', width: '100%', height: 'auto', userSelect: 'none' }} draggable={false}/> : <div style={{ padding: 40, color: 'var(--muted)' }}>Bild wird geladen…</div>}
-                <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' }}>
-                  {orte.filter(o => Array.isArray(o.umriss)).map(o => {
-                    const on = sel === o.id, hov = hover === o.id
-                    const farbe = on ? '183,121,31' : (o.probleme ? '179,38,30' : '47,93,70')
-                    return (
-                      <polygon key={o.id} points={o.umriss.map(q => q.join(',')).join(' ')} tabIndex={0} role="button" aria-label={o.titel}
-                        fill={`rgba(${farbe},${on ? 0.5 : hov ? 0.38 : o.probleme ? 0.22 : 0.14})`} stroke={`rgb(${farbe})`} strokeWidth={on ? 3 : 1.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round"
-                        style={{ cursor: setzen ? 'crosshair' : 'pointer', outline: 'none' }}
-                        onMouseEnter={() => setHover(o.id)} onMouseLeave={() => setHover(h => h === o.id ? null : h)}
-                        onClick={ev => { if (setzen) return; ev.stopPropagation(); setSel(o.id); setPin(null) }}
-                        onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); setSel(o.id); setPin(null) } }}>
-                        <title>{o.titel}</title>
-                      </polygon>
-                    )
-                  })}
-                </svg>
-                {orte.filter(o => Array.isArray(o.umriss)).map((o, i) => (
-                  <span key={'l' + o.id} style={{ position: 'absolute', left: `${o.x}%`, top: `${o.y}%`, transform: 'translate(-50%,-50%)', pointerEvents: 'none', fontWeight: 700, fontSize: 12, color: '#fff', background: sel === o.id ? '#B7791F' : (o.probleme ? '#B3261E' : '#2F5D46'), borderRadius: 10, padding: '1px 7px', boxShadow: '0 1px 3px rgba(0,0,0,0.35)', whiteSpace: 'nowrap' }}>{kurz(o, i)}</span>
-                ))}
-                {orte.filter(o => !Array.isArray(o.umriss)).map((o, i) => (
-                  <button key={o.id} type="button" aria-label={o.titel} title={o.titel} onClick={ev => { ev.stopPropagation(); setSel(o.id); setPin(null); setSetzen(false) }}
-                    style={{ position: 'absolute', left: `${o.x}%`, top: `${o.y}%`, transform: 'translate(-50%,-50%)', minWidth: 34, height: 34, padding: '0 8px', borderRadius: 17, border: sel === o.id ? '3px solid #17251D' : '2px solid #fff', background: sel === o.id ? '#B7791F' : (o.probleme ? '#B3261E' : '#2F5D46'), color: '#fff', fontWeight: 700, fontSize: 12, cursor: 'pointer', boxShadow: '0 1px 4px rgba(0,0,0,0.35)' }}>{kurz(o, i)}</button>
-                ))}
-                {pin && <span style={{ position: 'absolute', left: `${pin.x}%`, top: `${pin.y}%`, transform: 'translate(-50%,-50%)', width: 26, height: 26, borderRadius: '50%', background: '#B7791F', border: '3px solid #fff' }}/>}
-              </div>
-            </div>
-          </div>
-
-          <div style={{ flex: '1 1 260px', minWidth: 0 }}>
             {pin && (
               <form onSubmit={pinSpeichern} style={{ ...card, display: 'grid', gap: 10 }}>
                 <strong>Neue Markierung</strong>
                 <div><label style={label}>Name (z. B. Kompostplatz, Raum IX)</label><input style={input} required autoFocus value={pf.titel} onChange={e => setPf({ ...pf, titel: e.target.value })}/></div>
                 <div><label style={label}>Notiz</label><textarea style={{ ...input, minHeight: 70 }} value={pf.beschreibung} onChange={e => setPf({ ...pf, beschreibung: e.target.value })}/></div>
-                <div><button type="submit" style={btn}>Speichern</button></div>
+                <div style={{ display: 'flex', gap: 8 }}><button type="submit" style={btn}>Speichern</button><button type="button" style={btnLight} onClick={() => { setPin(null); setSetzen(false) }}>Abbrechen</button></div>
               </form>
             )}
-            {orte.length === 0 && (
+
+            <div style={card}>
+              <div style={{ fontWeight: 600, marginBottom: 6 }}>{k.titel} · {orte.length} {orte.length === 1 ? 'Raum' : 'Räume'}</div>
+              {orte.length === 0 && <span style={{ fontSize: 13, color: 'var(--muted)' }}>Noch keine Räume oder Bereiche.</span>}
+              {orte.map(o => {
+                const an = sel === o.id || hover === o.id
+                return (
+                  <div key={o.id} onMouseEnter={() => setHover(o.id)} onMouseLeave={() => setHover(h => h === o.id ? null : h)}
+                    style={{ display: 'flex', alignItems: 'center', gap: 8, borderTop: '1px solid var(--border)', background: an ? 'var(--bg)' : 'transparent', borderLeft: `4px solid ${sel === o.id ? '#B7791F' : hover === o.id ? 'var(--g)' : 'transparent'}`, borderRadius: 4 }}>
+                    <button type="button" onClick={() => { setSel(o.id); setPin(null) }} style={{ flex: 1, minWidth: 0, textAlign: 'left', border: 'none', background: 'none', color: 'var(--text)', cursor: 'pointer', padding: '9px 6px', fontSize: 14, fontWeight: an ? 600 : 400 }}>{o.titel}</button>
+                    <span style={{ display: 'flex', gap: 8, fontSize: 12, flexShrink: 0, alignItems: 'center' }}>
+                      {o.probleme && <span style={{ color: '#b3261e', fontWeight: 600 }}>Probleme</span>}
+                      {offen[o.id] ? <span style={{ color: 'var(--muted)' }}>{offen[o.id]} offen</span> : null}
+                      <Link href={`/profil/raum?id=${o.id}`} aria-label={`Raumseite ${o.titel}`} style={{ color: 'var(--g)', textDecoration: 'none', padding: '6px 8px', fontSize: 15 }}>→</Link>
+                    </span>
+                  </div>
+                )
+              })}
+              <form onSubmit={bereichAnlegen} style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                <input style={{ ...input, flex: 1 }} placeholder={k.art === 'aussen' || k.titel === 'Außenbereich' ? 'Bereich anlegen, z. B. Garten, Scheune' : k.art === 'dach' || k.titel === 'Dach' ? 'Bereich anlegen, z. B. Dachstuhl Nord' : 'Raum anlegen'} value={neuerBereich} onChange={e => setNeuerBereich(e.target.value)}/>
+                <button type="submit" style={btn}>Anlegen</button>
+              </form>
+            </div>
+
+            {!k.virtuell && bild && orte.length === 0 && (
               <div style={card}>
                 <div style={{ fontWeight: 600, marginBottom: 6 }}>Räume aus der Bachelorarbeit</div>
-                <p style={{ fontSize: 13, color: 'var(--muted)', margin: '0 0 8px' }}>Legt für das Landhaus Arnaville alle Räume dieses Stockwerks als Markierungen an. Wähle das Stockwerk, das zu dieser Karte passt.</p>
+                <p style={{ fontSize: 13, color: 'var(--muted)', margin: '0 0 8px' }}>Legt für das Landhaus Arnaville alle Räume dieses Stockwerks als Markierungen an.</p>
                 <select style={{ ...input, marginBottom: 8 }} value={vorlage} onChange={e => setVorlage(e.target.value)} aria-label="Stockwerk">
                   <option value="">Stockwerk wählen</option>
                   {Object.entries(RAUM_VORLAGEN).map(([key, v]) => <option key={key} value={key}>{v.label} ({v.raeume.length} Räume)</option>)}
@@ -794,31 +831,79 @@ function Karte({ pid, setMsg, startOrt }) {
                 <button type="button" style={btn} disabled={!vorlage} onClick={raeumeAnlegen}>Räume anlegen</button>
               </div>
             )}
-            <div style={card}>
-              <div style={{ fontWeight: 600, marginBottom: 6 }}>Markierungen ({orte.length})</div>
-              {orte.length === 0 && <span style={{ fontSize: 13, color: 'var(--muted)' }}>Noch keine.</span>}
-              {orte.map((o, i) => <button key={o.id} type="button" onClick={() => { setSel(o.id); setPin(null) }} style={{ display: 'block', width: '100%', textAlign: 'left', border: 'none', background: sel === o.id ? 'var(--bg)' : 'none', color: 'var(--text)', padding: '8px 6px', borderRadius: 8, cursor: 'pointer', fontSize: 14, minHeight: 36 }}>{o.titel.includes(' · ') ? o.titel : `${i + 1} · ${o.titel}`}</button>)}
-            </div>
+          </div>
+
+          <div style={{ flex: '2 1 480px', minWidth: 0 }}>
+            {bild ? (
+              <>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8, alignItems: 'center' }}>
+                  <button type="button" style={btnLight} onClick={() => setZoom(z => Math.max(100, z - 50))} aria-label="Verkleinern">−</button>
+                  <span style={{ fontSize: 13, minWidth: 44, textAlign: 'center' }}>{zoom}%</span>
+                  <button type="button" style={btnLight} onClick={() => setZoom(z => Math.min(400, z + 50))} aria-label="Vergrößern">+</button>
+                  <button type="button" style={setzen ? btn : btnLight} onClick={() => { setSetzen(s => !s); setPin(null) }}>{setzen ? 'Abbrechen' : '+ Markierung setzen'}</button>
+                  {!k.virtuell && <button type="button" style={{ ...btnLight, marginLeft: 'auto' }} onClick={() => karteLoeschen(k)}>Plan löschen</button>}
+                </div>
+                {setzen && <p style={{ fontSize: 13, color: 'var(--muted)', margin: '0 0 8px' }}>Tippe auf die Stelle im Plan, an die die Markierung soll.</p>}
+                <div style={{ overflow: 'auto', maxHeight: '78vh', border: '1px solid var(--border)', borderRadius: 12, background: '#fff' }}>
+                  <div style={{ position: 'relative', width: `${zoom}%`, cursor: setzen ? 'crosshair' : 'default' }} onClick={klick}>
+                    <img src={bild} alt={k.titel} style={{ display: 'block', width: '100%', height: 'auto', userSelect: 'none' }} draggable={false}/>
+                    <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' }}>
+                      {orte.filter(o => Array.isArray(o.umriss)).map(o => {
+                        const on = sel === o.id, hov = hover === o.id
+                        const farbe = on ? '183,121,31' : (o.probleme ? '179,38,30' : '47,93,70')
+                        return (
+                          <polygon key={o.id} points={o.umriss.map(q => q.join(',')).join(' ')} tabIndex={0} role="button" aria-label={o.titel}
+                            fill={`rgba(${farbe},${on ? 0.5 : hov ? 0.38 : o.probleme ? 0.22 : 0.14})`} stroke={`rgb(${farbe})`} strokeWidth={on || hov ? 3 : 1.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round"
+                            style={{ cursor: setzen ? 'crosshair' : 'pointer', outline: 'none' }}
+                            onMouseEnter={() => setHover(o.id)} onMouseLeave={() => setHover(h => h === o.id ? null : h)}
+                            onClick={ev => { if (setzen) return; ev.stopPropagation(); setSel(o.id); setPin(null) }}
+                            onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); setSel(o.id); setPin(null) } }}>
+                            <title>{o.titel}</title>
+                          </polygon>
+                        )
+                      })}
+                    </svg>
+                    {mitPunkt.filter(o => Array.isArray(o.umriss)).map((o, i) => (
+                      <span key={'l' + o.id} style={{ position: 'absolute', left: `${o.x}%`, top: `${o.y}%`, transform: 'translate(-50%,-50%)', pointerEvents: 'none', fontWeight: 700, fontSize: 12, color: '#fff', background: sel === o.id ? '#B7791F' : hover === o.id ? '#2F5D46' : 'rgba(23,37,29,0.75)', borderRadius: 10, padding: '1px 7px', whiteSpace: 'nowrap' }}>{kurz(o, i)}</span>
+                    ))}
+                    {mitPunkt.filter(o => !Array.isArray(o.umriss)).map((o, i) => (
+                      <button key={o.id} type="button" aria-label={o.titel} title={o.titel} onClick={ev => { ev.stopPropagation(); setSel(o.id); setPin(null); setSetzen(false) }}
+                        onMouseEnter={() => setHover(o.id)} onMouseLeave={() => setHover(h => h === o.id ? null : h)}
+                        style={{ position: 'absolute', left: `${o.x}%`, top: `${o.y}%`, transform: 'translate(-50%,-50%)', minWidth: 34, height: 34, padding: '0 8px', borderRadius: 17, border: sel === o.id || hover === o.id ? '3px solid #17251D' : '2px solid #fff', background: sel === o.id ? '#B7791F' : '#2F5D46', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>{kurz(o, i)}</button>
+                    ))}
+                    {pin && <span style={{ position: 'absolute', left: `${pin.x}%`, top: `${pin.y}%`, transform: 'translate(-50%,-50%)', width: 26, height: 26, borderRadius: '50%', background: '#B7791F', border: '3px solid #fff' }}/>}
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div style={{ ...card, border: '2px dashed var(--border)', textAlign: 'center', padding: 32 }}>
+                <div style={{ fontWeight: 600, marginBottom: 6 }}>Für „{k.titel}“ gibt es noch keinen Plan.</div>
+                <p style={{ fontSize: 13, color: 'var(--muted)', margin: '0 0 12px' }}>Lade ein Bild hoch (PNG oder JPG), z. B. einen Lageplan oder eine Dachaufsicht. Danach kannst du darauf Bereiche markieren.</p>
+                <label style={{ ...btn, display: 'inline-flex', alignItems: 'center' }}>{up.busy ? 'Lädt hoch…' : 'Plan hochladen'}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={up.busy} onChange={planFuerStockwerk} style={{ display: 'none' }}/></label>
+              </div>
+            )}
           </div>
         </div>
       )}
 
       {karten.length === 0 && (
-        <div style={{ ...card, border: '2px solid var(--g)', maxWidth: 520 }}>
+        <div style={{ ...card, border: '2px solid var(--g)', maxWidth: 520, marginTop: 16 }}>
           <strong>Arnaville: alle Grundrisse auf einmal</strong>
-          <p style={{ fontSize: 13, color: 'var(--muted)', margin: '6px 0 10px' }}>Wähle die vier Dateien Grundriss-0-Untergeschoss, -1-Erdgeschoss, -2-Obergeschoss und -3-2-Obergeschoss gemeinsam aus (Dateien mit "roh" im Namen werden übersprungen). Die Karten mit allen Räumen entstehen automatisch.</p>
+          <p style={{ fontSize: 13, color: 'var(--muted)', margin: '6px 0 10px' }}>Wähle die vier Dateien Grundriss-0-Untergeschoss, -1-Erdgeschoss, -2-Obergeschoss und -3-2-Obergeschoss gemeinsam aus.</p>
           <input type="file" multiple accept="image/png,image/jpeg,image/webp" disabled={alle.busy} onChange={alleHochladen}/>
           {alle.busy && <p style={{ fontSize: 13, margin: '8px 0 0' }}>Lädt hoch: {alle.info}</p>}
         </div>
       )}
 
-      <form onSubmit={hochladen} style={{ ...card, marginTop: 20, display: 'grid', gap: 10, maxWidth: 520 }}>
-        <strong>Neue Karte hochladen</strong>
-        <p style={{ fontSize: 12, color: 'var(--muted)', margin: 0 }}>Grundriss oder Lageplan als Bild (PNG oder JPG). Nur Bewohner sehen die Karten.</p>
-        <div><label style={label}>Titel (z. B. Erdgeschoss)</label><input style={input} required value={up.titel} onChange={e => setUp({ ...up, titel: e.target.value })}/></div>
-        <div><label style={label}>Bilddatei</label><input type="file" accept="image/png,image/jpeg,image/webp" required onChange={e => setUp({ ...up, datei: e.target.files?.[0] || null })}/></div>
-        <div><button type="submit" style={btn} disabled={up.busy}>{up.busy ? 'Lädt hoch…' : 'Hochladen'}</button></div>
-      </form>
+      <details style={{ marginTop: 20, maxWidth: 520 }}>
+        <summary style={{ cursor: 'pointer', fontSize: 13, color: 'var(--muted)' }}>Weiteres Stockwerk oder weiteren Plan hinzufügen</summary>
+        <form onSubmit={hochladen} style={{ ...card, marginTop: 10, display: 'grid', gap: 10 }}>
+          <p style={{ fontSize: 12, color: 'var(--muted)', margin: 0 }}>Grundriss oder Lageplan als Bild (PNG oder JPG). Nur Bewohner sehen die Pläne.</p>
+          <div><label style={label}>Name (z. B. Keller Scheune)</label><input style={input} required value={up.titel} onChange={e => setUp({ ...up, titel: e.target.value })}/></div>
+          <div><label style={label}>Bilddatei</label><input type="file" accept="image/png,image/jpeg,image/webp" required onChange={e => setUp({ ...up, datei: e.target.files?.[0] || null })}/></div>
+          <div><button type="submit" style={btn} disabled={up.busy}>{up.busy ? 'Lädt hoch…' : 'Hochladen'}</button></div>
+        </form>
+      </details>
     </div>
   )
 }
