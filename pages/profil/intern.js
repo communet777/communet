@@ -215,7 +215,7 @@ const LEER = { art: 'anwesenheit', titel: '', gruppe: '', datum: '', datumBis: '
 function Kalender({ pid, bewohner, versteckt, setMsg, onProjekt }) {
   const [monat, setMonat] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) })
   const [termine, setTermine] = useState([])
-  const [artFilter, setArtFilter] = useState('anwesenheit')
+  const [artFilter, setArtFilter] = useState('alle')
   const [visFilter, setVisFilter] = useState('bewohner')
   const [gruppenAlle, setGruppenAlle] = useState([])
   const [angebote, setAngebote] = useState([])
@@ -310,7 +310,7 @@ function Kalender({ pid, bewohner, versteckt, setMsg, onProjekt }) {
   })
   const gruppen = [...new Set([...gruppenAlle, FEIERTAG_GRUPPE, ANGEBOT_GRUPPE, ...alle.map(t => t.gruppe).filter(Boolean)])]
   const sichtbar = alle.filter(t =>
-    (artFilter === 'alle' || t.art === artFilter || t.angebot) &&
+    (artFilter === 'alle' || t.art === artFilter) &&
     (visFilter === 'alle' || t.sichtbarkeit === visFilter || t.angebot) &&
     !(t.gruppe && ausgeblendet.includes(t.gruppe)))
   const heute = dayKey(new Date())
@@ -352,9 +352,9 @@ function Kalender({ pid, bewohner, versteckt, setMsg, onProjekt }) {
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <select value={artFilter} onChange={e => setArtFilter(e.target.value)} aria-label="Art filtern" style={{ ...input, width: 'auto' }}>
-            <option value="alle">Alles zeigen</option>
-            <option value="termin">Nur Termine und Projekte</option>
-            <option value="anwesenheit">Nur wer da ist (+ Projekte)</option>
+            <option value="alle">Alles anzeigen</option>
+            <option value="anwesenheit">Nur Anwesenheit</option>
+            <option value="termin">Nur Projekte & Termine</option>
           </select>
           <select value={visFilter} onChange={e => setVisFilter(e.target.value)} aria-label="Sichtbarkeit filtern" style={{ ...input, width: 'auto' }}>
             <option value="alle">Alle Sichtbarkeiten</option>
