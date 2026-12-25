@@ -1062,9 +1062,7 @@ function Aufgaben({ pid, user, members, versteckt, setMsg }) {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 4 }}>
-        {!neuOffen && <button type="button" style={btn} onClick={() => setNeuOffen(true)}>+ Neu</button>}
-      </div>
+      {!neuOffen && <button type="button" style={{ ...btn, width: '100%', minHeight: 48, fontSize: 15, fontWeight: 600, borderRadius: 12, marginBottom: 4 }} onClick={() => setNeuOffen(true)}>+ Neues Projekt oder neuer Termin</button>}
       {neuOffen && (
       <form onSubmit={projektAnlegen} style={{ ...card, display: 'grid', gap: 8 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><strong>Neu anlegen</strong><button type="button" onClick={() => setNeuOffen(false)} aria-label="Schließen" style={{ border: 'none', background: 'none', color: 'var(--muted)', fontSize: 20, cursor: 'pointer' }}>×</button></div>
@@ -1121,10 +1119,8 @@ function Aufgaben({ pid, user, members, versteckt, setMsg }) {
         </Link>
       ))}
 
-      <div style={{ ...kopf, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span>✅ Einzelne Aufgaben</span>
-        {!neueAufgabe && <button type="button" style={{ ...btnLight, minHeight: 30, padding: '4px 10px' }} onClick={() => setNeueAufgabe(true)}>+ Aufgabe</button>}
-      </div>
+      <div style={kopf}>✅ Einzelne Aufgaben</div>
+      {!neueAufgabe && <button type="button" style={{ ...btnLight, width: '100%', minHeight: 44, fontSize: 14, fontWeight: 600, borderRadius: 12, marginBottom: 10, background: 'var(--card)' }} onClick={() => setNeueAufgabe(true)}>+ Neue Aufgabe</button>}
       {neueAufgabe && (
       <form onSubmit={aufgabeAnlegen} style={{ ...card, display: 'grid', gap: 8 }}>
         <strong>Neue einzelne Aufgabe</strong>
