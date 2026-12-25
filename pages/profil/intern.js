@@ -161,7 +161,7 @@ export function InternInhalt({ pid, user, onName }) {
     })()
   }, [user, pid])
 
-  const tabs = bewohner ? [['kalender', 'Kalender'], ['aufgaben', 'Aufgaben & Projekte'], ['karte', 'Karte'], ['raeume', 'Räume'], ['dokumente', 'Dokumente']] : [['kalender', 'Kalender']]
+  const tabs = bewohner ? [['kalender', 'Kalender'], ['aufgaben', 'Projekte & Termine'], ['karte', 'Karte'], ['raeume', 'Räume'], ['dokumente', 'Dokumente']] : [['kalender', 'Kalender']]
   const tabStyle = on => ({ ...btn, background: on ? 'var(--text)' : 'var(--card)', color: on ? 'var(--bg)' : 'var(--text)', border: '1px solid var(--border)', borderRadius: 999, padding: '8px 16px' })
 
   return (
@@ -777,7 +777,8 @@ function Aufgaben({ pid, user, members, versteckt, setMsg }) {
   const [aufgaben, setAufgaben] = useState([])
   const [raeume, setRaeume] = useState([])
   const [pf, setPf] = useState('alle')
-  const [neuProjekt, setNeuProjekt] = useState({ titel: '', laufend: false, ort_id: '' })
+  const [neuProjekt, setNeuProjekt] = useState({ art: 'termin', titel: '', laufend: false, ort_id: '', datum: '', bis: '', uhrzeit: '', typ: 'Veranstaltung', sichtbarkeit: 'bewohner' })
+  const [tRefresh, setTRefresh] = useState(0)
   const [f, setF] = useState({ titel: '', projekt_id: '', zustaendig: '', faellig: '', intervall: 0, ort_id: '' })
   const heute = dayKey(new Date())
 
@@ -802,16 +803,42 @@ function Aufgaben({ pid, user, members, versteckt, setMsg }) {
 
   async function projektAnlegen(e) {
     e.preventDefault()
-    if (!neuProjekt.titel.trim()) return
-    const { error } = await supabase.from('kommune_projekte').insert({ kommune_id: pid, titel: neuProjekt.titel.trim(), laufend: neuProjekt.laufend, ort_id: neuProjekt.ort_id || null })
+    const n = neuProjekt
+    if (!n.titel.trim()) return
+    if (n.art === 'termin' && !n.datum) { setMsg('Bitte ein Datum für den Termin eintragen.'); return }
+    const { data: pr, error } = await supabase.from('kommune_projekte').insert({ kommune_id: pid, titel: n.titel.trim(), laufend: n.art === 'projekt' && n.laufend, ort_id: n.ort_id || null }).select().single()
     if (error) { setMsg('Speichern fehlgeschlagen: ' + error.message); return }
-    setNeuProjekt({ titel: '', laufend: false, ort_id: '' })
-    load()
+    if (n.art === 'termin') {
+      const mehrtaegig = n.bis && n.bis > n.datum
+      const { data: k } = await supabase.from('profiles').select('name').eq('id', pid).maybeSingle()
+      const { data: off, error: e2 } = await supabase.from('offers').insert({
+        kommune_id: pid, kommune_name: k?.name || '', titel: n.titel.trim(), typ: n.typ,
+        datum: mehrtaegig ? null : n.datum, von: mehrtaegig ? n.datum : null, bis: mehrtaegig ? n.bis : null,
+        uhrzeit: n.uhrzeit || null, sichtbarkeit: versteckt && n.sichtbarkeit === 'oeffentlich' ? 'gast' : n.sichtbarkeit,
+      }).select().single()
+      if (e2) { await supabase.from('kommune_projekte').delete().eq('id', pr.id); setMsg('Speichern fehlgeschlagen: ' + e2.message); return }
+      await supabase.from('kommune_projekte').update({ offer_id: off.id }).eq('id', pr.id)
+    }
+    setMsg('')
+    setNeuProjekt({ ...neuProjekt, titel: '', datum: '', bis: '', uhrzeit: '', laufend: false })
+    await load()
+    setPf(pr.id)
+    setF(x => ({ ...x, projekt_id: pr.id }))
   }
+
 
   async function aufgabeAnlegen(e) {
     e.preventDefault()
     if (!f.titel.trim()) return
+    const ziel = projekte.find(p => p.id === f.projekt_id)
+    if (ziel?.offer_id) {
+      const { error } = await supabase.rpc('task_add3', { p_offer: ziel.offer_id, p_as: pid, p_title: f.titel.trim(), p_tag: f.faellig || null })
+      if (error) { setMsg('Speichern fehlgeschlagen: ' + error.message); return }
+      setMsg('')
+      setF({ ...f, titel: '', faellig: '' })
+      setPf(ziel.id); setTRefresh(r => r + 1)
+      return
+    }
     const iv = Number(f.intervall) || null
     const faellig = f.faellig || (iv ? dayKey(addDays(new Date(), iv)) : null)
     const { error } = await supabase.from('kommune_aufgaben').insert({ kommune_id: pid, titel: f.titel.trim(), projekt_id: f.projekt_id || null, zustaendig: f.zustaendig || null, faellig, intervall_tage: iv, ort_id: f.ort_id || null })
@@ -848,43 +875,61 @@ function Aufgaben({ pid, user, members, versteckt, setMsg }) {
 
   return (
     <div>
-      <p style={{ fontSize: 13, color: 'var(--muted)', marginTop: 0 }}>Aufgaben werden übernommen, nicht zugeteilt. Wiederkehrende Aufgaben (z. B. Kompost wenden, Laub rechen) kommen nach dem Erledigen von selbst wieder.</p>
+      <p style={{ fontSize: 13, color: 'var(--muted)', marginTop: 0 }}>Erst einen Termin oder ein Projekt anlegen, dann Aufgaben dazu. Aufgaben werden übernommen, nicht zugeteilt; wiederkehrende kommen nach dem Erledigen von selbst wieder.</p>
+      <form onSubmit={projektAnlegen} style={{ ...card, display: 'grid', gap: 8 }}>
+        <strong>Neues Projekt oder neuer Termin</strong>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" style={neuProjekt.art === 'termin' ? btn : btnLight} onClick={() => setNeuProjekt({ ...neuProjekt, art: 'termin' })}>📅 Termin – mit Datum, z. B. Weihnachtsfeier</button>
+          <button type="button" style={neuProjekt.art === 'projekt' ? btn : btnLight} onClick={() => setNeuProjekt({ ...neuProjekt, art: 'projekt' })}>🛠️ Projekt – ohne festes Datum, z. B. Dach decken</button>
+        </div>
+        <input style={input} required placeholder={neuProjekt.art === 'termin' ? 'Name des Termins, z. B. Weihnachtsfeier' : 'Name des Projekts, z. B. Dach Scheune'} value={neuProjekt.titel} onChange={e => setNeuProjekt({ ...neuProjekt, titel: e.target.value })}/>
+        {neuProjekt.art === 'termin' ? (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
+            <label style={label}>Datum<input style={input} type="date" value={neuProjekt.datum} onChange={e => setNeuProjekt({ ...neuProjekt, datum: e.target.value })}/></label>
+            <label style={label}>Bis (nur wenn mehrtägig)<input style={input} type="date" min={neuProjekt.datum || undefined} value={neuProjekt.bis} onChange={e => setNeuProjekt({ ...neuProjekt, bis: e.target.value })}/></label>
+            <label style={label}>Uhrzeit<input style={input} type="time" value={neuProjekt.uhrzeit} onChange={e => setNeuProjekt({ ...neuProjekt, uhrzeit: e.target.value })}/></label>
+            <label style={label}>Art<select style={input} value={neuProjekt.typ} onChange={e => setNeuProjekt({ ...neuProjekt, typ: e.target.value })}>{['Veranstaltung', 'Workshop', 'Workaway', 'Volontariat', 'Sonstiges'].map(t => <option key={t}>{t}</option>)}</select></label>
+            <label style={label}>Wer sieht es<select style={input} value={neuProjekt.sichtbarkeit} onChange={e => setNeuProjekt({ ...neuProjekt, sichtbarkeit: e.target.value })}>{[['bewohner', 'Nur Bewohner'], ['gast', 'Bewohner und Gäste'], ...(versteckt ? [] : [['oeffentlich', 'Angebot auch für draußen']])].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+          </div>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 8, alignItems: 'center' }}>
+            <select style={input} value={neuProjekt.ort_id} onChange={e => setNeuProjekt({ ...neuProjekt, ort_id: e.target.value })} aria-label="Raum oder Ort"><option value="">Kein bestimmter Raum</option>{raeume.map(r => <option key={r.id} value={r.id}>{r.titel}</option>)}</select>
+            <label style={{ fontSize: 13, display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={neuProjekt.laufend} onChange={e => setNeuProjekt({ ...neuProjekt, laufend: e.target.checked })}/> Läuft dauerhaft (ohne Ende)</label>
+          </div>
+        )}
+        <div><button type="submit" style={btn}>{neuProjekt.art === 'termin' ? 'Termin anlegen' : 'Projekt anlegen'}</button></div>
+      </form>
+
+      <form onSubmit={aufgabeAnlegen} style={{ ...card, display: 'grid', gap: 8 }}>
+        <strong>Neue Aufgabe</strong>
+        <span style={{ fontSize: 12, color: 'var(--muted)' }}>Eine einzelne Tätigkeit, z. B. Tisch decken oder Ziegel bestellen. Sie gehört zu einem Termin, einem Projekt oder steht für sich.</span>
+        <input style={input} required placeholder="Was ist zu tun?" value={f.titel} onChange={e => setF({ ...f, titel: e.target.value })}/>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
+          <label style={label}>Gehört zu<select style={input} value={f.projekt_id} onChange={e => setF({ ...f, projekt_id: e.target.value })}>
+            <option value="">Nichts (einzelne Aufgabe)</option>
+            {projekte.some(p => p.offer_id) && <optgroup label="Termine">{projekte.filter(p => p.offer_id).map(p => <option key={p.id} value={p.id}>📅 {p.titel}</option>)}</optgroup>}
+            {projekte.some(p => !p.offer_id) && <optgroup label="Projekte">{projekte.filter(p => !p.offer_id).map(p => <option key={p.id} value={p.id}>🛠️ {p.titel}</option>)}</optgroup>}
+          </select></label>
+          {!projekte.find(p => p.id === f.projekt_id)?.offer_id && <>
+            <label style={label}>Raum<select style={input} value={f.ort_id} onChange={e => setF({ ...f, ort_id: e.target.value })}><option value="">Kein bestimmter Raum</option>{raeume.map(r => <option key={r.id} value={r.id}>{r.titel}</option>)}</select></label>
+            <label style={label}>Wer macht es<select style={input} value={f.zustaendig} onChange={e => setF({ ...f, zustaendig: e.target.value })}><option value="">Noch frei</option>{personen.map(p => <option key={p.user_id} value={p.user_id}>{p.name}</option>)}</select></label>
+            <label style={label}>Wiederholung<select style={input} value={f.intervall} onChange={e => setF({ ...f, intervall: e.target.value })}>{INTERVALLE.map(i => <option key={i[0]} value={i[0]}>{i[1]}</option>)}</select></label>
+          </>}
+          <label style={label}>{projekte.find(p => p.id === f.projekt_id)?.offer_id ? 'An welchem Tag (optional)' : 'Fällig am'}<input style={input} type="date" value={f.faellig} onChange={e => setF({ ...f, faellig: e.target.value })}/></label>
+        </div>
+        <div><button type="submit" style={btn}>Aufgabe anlegen</button></div>
+      </form>
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
-        <button type="button" style={pill(pf === 'alle')} onClick={() => setPf('alle')}>Alle Projekte</button>
-        {projekte.map(p => <button key={p.id} type="button" style={pill(pf === p.id)} onClick={() => setPf(p.id)}>{p.titel}{p.laufend ? ' ↻' : ''}</button>)}
-        <button type="button" style={pill(pf === 'ohne')} onClick={() => setPf('ohne')}>Ohne Projekt</button>
+        <button type="button" style={pill(pf === 'alle')} onClick={() => setPf('alle')}>Alle</button>
+        {projekte.map(p => <button key={p.id} type="button" style={pill(pf === p.id)} onClick={() => setPf(p.id)}>{p.offer_id ? '📅 ' : '🛠️ '}{p.titel}{p.laufend ? ' ↻' : ''}</button>)}
+        <button type="button" style={pill(pf === 'ohne')} onClick={() => setPf('ohne')}>Einzelne Aufgaben</button>
       </div>
 
-      {gewaehlt && <ProjektTermin key={gewaehlt.id} pid={pid} user={user} projekt={gewaehlt} versteckt={versteckt} setMsg={setMsg}
+      {gewaehlt && <ProjektTermin key={gewaehlt.id + '-' + tRefresh} pid={pid} user={user} projekt={gewaehlt} versteckt={versteckt} setMsg={setMsg}
         onVerknuepft={offer_id => setProjekte(list => list.map(p => p.id === gewaehlt.id ? { ...p, offer_id } : p))}/>}
 
-      {!nurTermin && <>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
-        <form onSubmit={projektAnlegen} style={{ ...card, flex: '1 1 260px', margin: 0, display: 'grid', gap: 8 }}>
-          <strong>Neues Projekt</strong>
-          <span style={{ fontSize: 12, color: 'var(--muted)' }}>Ein größeres Vorhaben mit mehreren Schritten, z. B. Dach Scheune neu decken. Dazu gehören dann mehrere Aufgaben.</span>
-          <input style={input} placeholder="z. B. Dach Scheune oder Garten & Hof" value={neuProjekt.titel} onChange={e => setNeuProjekt({ ...neuProjekt, titel: e.target.value })}/>
-          <select style={input} value={neuProjekt.ort_id} onChange={e => setNeuProjekt({ ...neuProjekt, ort_id: e.target.value })} aria-label="Raum oder Ort"><option value="">Kein bestimmter Raum</option>{raeume.map(r => <option key={r.id} value={r.id}>{r.titel}</option>)}</select>
-          <label style={{ fontSize: 13, display: 'flex', gap: 8, alignItems: 'center', minHeight: 36 }}><input type="checkbox" checked={neuProjekt.laufend} onChange={e => setNeuProjekt({ ...neuProjekt, laufend: e.target.checked })}/> Laufendes Projekt (ohne Ende, für Daueraufgaben)</label>
-          <div><button type="submit" style={btn}>Projekt anlegen</button></div>
-        </form>
-        <form onSubmit={aufgabeAnlegen} style={{ ...card, flex: '2 1 380px', margin: 0, display: 'grid', gap: 8 }}>
-          <strong>Neue Aufgabe</strong>
-          <span style={{ fontSize: 12, color: 'var(--muted)' }}>Eine einzelne Tätigkeit, z. B. Ziegel bestellen oder Kompost wenden. Sie kann zu einem Projekt gehören und sich regelmäßig wiederholen.</span>
-          <input style={input} required placeholder="Was ist zu tun?" value={f.titel} onChange={e => setF({ ...f, titel: e.target.value })}/>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8 }}>
-            <select style={input} value={f.projekt_id} onChange={e => setF({ ...f, projekt_id: e.target.value })} aria-label="Projekt"><option value="">Ohne Projekt</option>{projekte.map(p => <option key={p.id} value={p.id}>{p.titel}</option>)}</select>
-            <select style={input} value={f.ort_id} onChange={e => setF({ ...f, ort_id: e.target.value })} aria-label="Raum oder Ort"><option value="">Kein bestimmter Raum</option>{raeume.map(r => <option key={r.id} value={r.id}>{r.titel}</option>)}</select>
-            <select style={input} value={f.zustaendig} onChange={e => setF({ ...f, zustaendig: e.target.value })} aria-label="Wer macht es"><option value="">Noch frei</option>{personen.map(p => <option key={p.user_id} value={p.user_id}>{p.name}</option>)}</select>
-            <select style={input} value={f.intervall} onChange={e => setF({ ...f, intervall: e.target.value })} aria-label="Wiederholung">{INTERVALLE.map(i => <option key={i[0]} value={i[0]}>{i[1]}</option>)}</select>
-            <input style={input} type="date" value={f.faellig} onChange={e => setF({ ...f, faellig: e.target.value })} aria-label="Fällig am"/>
-          </div>
-          <div><button type="submit" style={btn}>Aufgabe anlegen</button></div>
-        </form>
-      </div>
-
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'flex-start' }}>
+      {!nurTermin && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'flex-start' }}>
         {STATUS.map((s, si) => {
           const liste = sortiert(sicht.filter(a => a.status === s.value))
           return (
@@ -911,8 +956,7 @@ function Aufgaben({ pid, user, members, versteckt, setMsg }) {
             </div>
           )
         })}
-      </div>
-      </>}
+      </div>}
     </div>
   )
 }

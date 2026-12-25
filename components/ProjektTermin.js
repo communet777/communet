@@ -60,7 +60,7 @@ export default function ProjektTermin({ pid, user, projekt, versteckt, setMsg, o
 
   if (!projekt.offer_id) return (
     <form onSubmit={anlegen} style={{ ...card, display: 'grid', gap: 8 }}>
-      <strong>Termin für „{projekt.titel}“</strong>
+      <strong>Datum für „{projekt.titel}“ festlegen (optional)</strong>
       <span style={{ fontSize: 12, color: 'var(--muted)' }}>Mit Datum steht das Projekt im Kalender und bekommt Ablauf, Aufgaben, Essen und Chat.</span>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8 }}>
         <label style={label}>Datum<input style={input} type="date" required value={f.datum} onChange={e => setF({ ...f, datum: e.target.value })}/></label>
