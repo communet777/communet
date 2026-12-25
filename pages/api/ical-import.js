@@ -79,13 +79,20 @@ export default async function handler(req, res) {
     const url = feed.url.trim().replace(/^webcals?:\/\//i, 'https://')
     const text = await holen(url)
     if (!/BEGIN:VCALENDAR/i.test(text)) throw new Error('Das ist keine iCal-Datei. Prüfe den Link.')
-    const events = parseIcs(text).slice(0, 3000)
-    const rows = eventsToRows(events, { art: feed.art, gruppe: feed.gruppe || feed.name, kommuneId: feed.kommune_id, feedId: feed.id, userId: u.user.id })
+    // Zwei Jahre zurück, damit der Nächte-Zähler das ganze Vorjahr kennt
+    const events = parseIcs(text, { vonTage: 800, bisTage: 1100 }).slice(0, 5000)
+    const alleRows = eventsToRows(events, { art: feed.art, gruppe: feed.gruppe || feed.name, kommuneId: feed.kommune_id, feedId: feed.id, userId: u.user.id })
+    // Doppelte UIDs im selben Feed nur einmal übernehmen
+    const gesehen = new Set()
+    const rows = alleRows.filter(r => { if (gesehen.has(r.ical_uid)) return false; gesehen.add(r.ical_uid); return true })
 
     const del = await sb.from('kommune_termine').delete().eq('feed_id', feed.id)
     if (del.error) throw new Error(del.error.message)
     for (let i = 0; i < rows.length; i += 200) {
-      const ins = await sb.from('kommune_termine').insert(rows.slice(i, i + 200))
+      const teil = rows.slice(i, i + 200)
+      // Gleicher Termin schon aus einem anderen Abgleich vorhanden (z. B. zwei offene Fenster gleichzeitig): ersetzen statt abbrechen
+      await sb.from('kommune_termine').delete().eq('kommune_id', feed.kommune_id).in('ical_uid', teil.map(r => r.ical_uid))
+      const ins = await sb.from('kommune_termine').insert(teil)
       if (ins.error) throw new Error(ins.error.message)
     }
     await sb.from('kommune_ical_feeds').update({ letzter_abruf: new Date().toISOString(), letzter_fehler: null }).eq('id', feed.id)
