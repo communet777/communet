@@ -139,7 +139,18 @@ export function InternInhalt({ pid, user, onName }) {
   const [msg, setMsg] = useState('')
   const [refresh, setRefresh] = useState(0)
 
-  useEffect(() => { const t = router.query.tab === 'karte' ? 'raeume' : router.query.tab; if (['aufgaben', 'kalender', 'raeume', 'dokumente'].includes(t)) setTab(t) }, [router.query.tab])
+  const TABS_OK = ['aufgaben', 'kalender', 'raeume', 'dokumente']
+  useEffect(() => {
+    const q = router.query.tab === 'karte' ? 'raeume' : router.query.tab
+    let t = TABS_OK.includes(q) ? q : null
+    if (!t) { try { t = window.localStorage.getItem('cn-intern-tab:' + pid) } catch {} }
+    if (TABS_OK.includes(t)) setTab(t)
+  }, [router.query.tab, pid])
+  function waehleTab(t) {
+    setTab(t)
+    try { window.localStorage.setItem('cn-intern-tab:' + pid, t) } catch {}
+    router.replace({ pathname: router.pathname, query: { ...router.query, tab: t } }, undefined, { shallow: true, scroll: false })
+  }
 
   useEffect(() => {
     if (!user || !pid) return
@@ -161,19 +172,22 @@ export function InternInhalt({ pid, user, onName }) {
   }, [user, pid])
 
   const tabs = bewohner ? [['kalender', 'Kalender'], ['aufgaben', 'Projekte & Termine'], ['raeume', 'Räume & Karte'], ['dokumente', 'Dokumente']] : [['kalender', 'Kalender']]
-  const tabStyle = on => ({ ...btn, background: on ? 'var(--text)' : 'var(--card)', color: on ? 'var(--bg)' : 'var(--text)', border: '1px solid var(--border)', borderRadius: 999, padding: '8px 16px' })
+  const tabStyle = on => ({ ...btn, background: on ? 'var(--text)' : 'transparent', color: on ? 'var(--bg)' : 'var(--text)', border: '1px solid ' + (on ? 'var(--text)' : 'var(--border)'), borderRadius: 999, padding: '7px 14px', whiteSpace: 'nowrap', flexShrink: 0 })
 
   return (
     <div>
+      <style jsx global>{`
+        @media (max-width: 600px) { .intern-reiter button { padding: 6px 11px !important; font-size: 12px !important; } }
+      `}</style>
       {state === 'lade' && <p style={{ color: 'var(--muted)' }}>Lädt…</p>}
       {state === 'nein' && <p style={{ color: 'var(--muted)' }}>Dieser Bereich ist für diese Gemeinschaft nicht freigeschaltet, oder du hast keinen Zugriff.</p>}
       {state === 'ok' && (
         <div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
-            {tabs.map(([v, l]) => <button key={v} type="button" onClick={() => setTab(v)} aria-pressed={tab === v} style={tabStyle(tab === v)}>{l}</button>)}
+          <div className="intern-reiter" style={{ display: 'flex', gap: 6, flexWrap: 'nowrap', overflowX: 'auto', marginBottom: 16, paddingBottom: 2, WebkitOverflowScrolling: 'touch' }}>
+            {tabs.map(([v, l]) => <button key={v} type="button" onClick={() => waehleTab(v)} aria-pressed={tab === v} style={tabStyle(tab === v)}>{l}</button>)}
           </div>
           {msg && <p style={{ color: '#b3261e', fontSize: 13 }}>{msg}</p>}
-          {tab === 'kalender' && <Kalender key={'k' + refresh} pid={pid} bewohner={bewohner} versteckt={versteckt} setMsg={setMsg} onProjekt={() => setTab('aufgaben')}/>}
+          {tab === 'kalender' && <Kalender key={'k' + refresh} pid={pid} bewohner={bewohner} versteckt={versteckt} setMsg={setMsg} onProjekt={() => waehleTab('aufgaben')}/>}
           {tab === 'raeume' && bewohner && <Karte pid={pid} setMsg={setMsg} startOrt={typeof router.query.ort === 'string' ? router.query.ort : null}/>}
           {tab === 'dokumente' && bewohner && <Dokumente pid={pid} setMsg={setMsg}/>}
           {tab === 'aufgaben' && bewohner && <Aufgaben pid={pid} user={user} members={members} versteckt={versteckt} setMsg={setMsg}/>}
@@ -421,26 +435,31 @@ function Kalender({ pid, bewohner, versteckt, setMsg, onProjekt }) {
       )}
 
       {gruppen.length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12, alignItems: 'center' }}>
-          <span style={{ fontSize: 13, fontWeight: 600 }}>Gruppen:</span>
+        <div style={{ marginBottom: 12 }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)', marginBottom: 6 }}>Gruppen</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 6 }}>
           {gruppen.map(g => {
             const c = farbeGruppe(g)
             const an = !ausgeblendet.includes(g)
             return (
               <button key={g} type="button" aria-pressed={an} onClick={() => setAusgeblendet(a => an ? [...a, g] : a.filter(x => x !== g))}
-                style={{ border: '1px solid var(--border)', borderRadius: 999, padding: '6px 12px', fontSize: 13, minHeight: 36, cursor: 'pointer', background: an ? c[0] : 'var(--card)', color: an ? c[1] : 'var(--muted)', textDecoration: an ? 'none' : 'line-through' }}>{g}</button>
+                title={g} style={{ border: '1px solid transparent', borderRadius: 999, padding: '4px 10px', fontSize: 12, minHeight: 28, cursor: 'pointer', background: an ? c[0] : 'transparent', borderColor: an ? 'transparent' : 'var(--border)', color: an ? c[1] : 'var(--muted)', textDecoration: an ? 'none' : 'line-through', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textAlign: 'left' }}>{g}</button>
             )
           })}
+          </div>
         </div>
       )}
 
       <style jsx global>{`
         .kal-raster { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
-        @media (min-width: 900px) { .kal-raster { grid-template-columns: minmax(0, 1fr) 130px; } }
+        @media (min-width: 900px) { .kal-raster { grid-template-columns: minmax(0, 1fr) 110px; } }
+        .kal-naechte { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 2px; padding-top: 30px; }
+        .kal-naechte .z { display: flex; justify-content: space-between; gap: 8px; }
+        @media (max-width: 899px) { .kal-naechte { flex-direction: row; flex-wrap: wrap; gap: 4px 14px; padding-top: 0; } .kal-naechte .z { gap: 6px; } }
       `}</style>
       <div className="kal-raster">
       <div style={{ overflowX: 'auto', minWidth: 0 }}>
-        <div style={{ minWidth: 500 }}>
+        <div style={{ minWidth: 0 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4, marginBottom: 4 }}>
             {['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(d => <div key={d} style={kopf}>{d}</div>)}
           </div>
@@ -475,14 +494,10 @@ function Kalender({ pid, bewohner, versteckt, setMsg, onProjekt }) {
         </div>
       </div>
 
-      <aside style={{ ...card, margin: 0, padding: '12px 14px' }}>
-        <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 6 }}>Nächte gesamt</div>
-        {zaehlJahre.map((y, i) => (
-          <div key={y} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, padding: '3px 0' }}>
-            <span>{y}</span><strong style={{ fontVariantNumeric: 'tabular-nums' }}>{naechteGesamt[i]}</strong>
-          </div>
-        ))}
-      </aside>
+      <div className="kal-naechte">
+        <span>Nächte gesamt</span>
+        {zaehlJahre.map((y, i) => <span key={y} className="z"><span>{y}</span><span style={{ fontVariantNumeric: 'tabular-nums' }}>{naechteGesamt[i]}</span></span>)}
+      </div>
       </div>
 
       {gewaehlt && (
@@ -824,14 +839,15 @@ function Karte({ pid, setMsg, startOrt }) {
               <div style={{ minWidth: 0 }}>
                 {bild ? (
                   <>
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8, alignItems: 'center' }}>
+                    {setzen === k.id && <p style={{ fontSize: 13, color: 'var(--muted)', margin: '0 0 8px' }}>Tippe auf die Stelle im Plan, an die die Markierung soll.</p>}
+                    <div style={{ position: 'relative' }}>
+                    <div style={{ position: 'absolute', top: 8, right: 8, zIndex: 2, display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', background: 'rgba(255,255,255,0.9)', borderRadius: 10, padding: 4, boxShadow: '0 1px 4px rgba(0,0,0,0.12)' }}>
                       <button type="button" style={btnLight} onClick={() => setZoom(m => ({ ...m, [k.id]: Math.max(100, z - 50) }))} aria-label="Verkleinern">−</button>
                       <span style={{ fontSize: 13, minWidth: 44, textAlign: 'center' }}>{z}%</span>
                       <button type="button" style={btnLight} onClick={() => setZoom(m => ({ ...m, [k.id]: Math.min(400, z + 50) }))} aria-label="Vergrößern">+</button>
                       <button type="button" style={setzen === k.id ? btn : btnLight} onClick={() => { setSetzen(s => s === k.id ? null : k.id); setPin(null) }}>{setzen === k.id ? 'Abbrechen' : '+ Markierung'}</button>
-                      {!k.virtuell && <button type="button" style={{ ...btnLight, marginLeft: 'auto' }} onClick={() => karteLoeschen(k)}>Plan löschen</button>}
+                      {!k.virtuell && <button type="button" style={btnLight} onClick={() => karteLoeschen(k)}>Plan löschen</button>}
                     </div>
-                    {setzen === k.id && <p style={{ fontSize: 13, color: 'var(--muted)', margin: '0 0 8px' }}>Tippe auf die Stelle im Plan, an die die Markierung soll.</p>}
                     <div style={{ overflow: 'auto', maxHeight: '80vh', border: '1px solid var(--border)', borderRadius: 12, background: '#fff' }}>
                       <div style={{ position: 'relative', width: `${z}%`, cursor: setzen === k.id ? 'crosshair' : 'default' }} onClick={e => klick(k, e)}>
                         <img src={bild} alt={k.titel} style={{ display: 'block', width: '100%', height: 'auto', userSelect: 'none' }} draggable={false}/>
@@ -861,6 +877,7 @@ function Karte({ pid, setMsg, startOrt }) {
                         ))}
                         {pin?.karte === k.id && <span style={{ position: 'absolute', left: `${pin.x}%`, top: `${pin.y}%`, transform: 'translate(-50%,-50%)', width: 24, height: 24, borderRadius: '50%', background: '#B7791F', border: '3px solid #fff' }}/>}
                       </div>
+                    </div>
                     </div>
                   </>
                 ) : (
@@ -935,7 +952,7 @@ function Aufgaben({ pid, user, members, versteckt, setMsg }) {
     const { data: pr, error } = await supabase.from('kommune_projekte').insert({ kommune_id: pid, titel: n.titel.trim(), laufend: n.art === 'projekt' && n.laufend, ort_id: n.ort_id || null }).select().single()
     if (error) { setMsg('Speichern fehlgeschlagen: ' + error.message); return }
     if (n.art === 'termin') {
-      const mehrtaegig = n.bis && n.bis > n.datum
+      const mehrtaegig = n.mehrtaegig && n.bis && n.bis > n.datum
       const { data: k } = await supabase.from('profiles').select('name').eq('id', pid).maybeSingle()
       const { data: off, error: e2 } = await supabase.from('offers').insert({
         kommune_id: pid, kommune_name: k?.name || '', titel: n.titel.trim(), typ: n.typ,
@@ -946,7 +963,7 @@ function Aufgaben({ pid, user, members, versteckt, setMsg }) {
       await supabase.from('kommune_projekte').update({ offer_id: off.id }).eq('id', pr.id)
     }
     setMsg('')
-    setNeuProjekt({ ...neuProjekt, titel: '', datum: '', bis: '', uhrzeit: '', laufend: false })
+    setNeuProjekt({ ...neuProjekt, titel: '', datum: '', bis: '', uhrzeit: '', laufend: false, mehrtaegig: false, sichtWahl: false, sichtbarkeit: 'bewohner' })
     await load()
     setPf(pr.id)
     setF(x => ({ ...x, projekt_id: pr.id }))
@@ -1005,17 +1022,25 @@ function Aufgaben({ pid, user, members, versteckt, setMsg }) {
       <form onSubmit={projektAnlegen} style={{ ...card, display: 'grid', gap: 8 }}>
         <strong>Neues Projekt oder neuer Termin</strong>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" style={neuProjekt.art === 'termin' ? btn : btnLight} onClick={() => setNeuProjekt({ ...neuProjekt, art: 'termin' })}>📅 Termin – mit Datum, z. B. Weihnachtsfeier</button>
-          <button type="button" style={neuProjekt.art === 'projekt' ? btn : btnLight} onClick={() => setNeuProjekt({ ...neuProjekt, art: 'projekt' })}>🛠️ Projekt – ohne festes Datum, z. B. Dach decken</button>
+          <button type="button" style={neuProjekt.art === 'termin' ? btn : btnLight} onClick={() => setNeuProjekt({ ...neuProjekt, art: 'termin' })}>📅 Termin</button>
+          <button type="button" style={neuProjekt.art === 'projekt' ? btn : btnLight} onClick={() => setNeuProjekt({ ...neuProjekt, art: 'projekt' })}>🛠️ Projekt</button>
         </div>
-        <input style={input} required placeholder={neuProjekt.art === 'termin' ? 'Name des Termins, z. B. Weihnachtsfeier' : 'Name des Projekts, z. B. Dach Scheune'} value={neuProjekt.titel} onChange={e => setNeuProjekt({ ...neuProjekt, titel: e.target.value })}/>
+        <input style={input} required placeholder={neuProjekt.art === 'termin' ? 'Name, z. B. Weihnachtsfeier' : 'Name, z. B. Dach Scheune'} value={neuProjekt.titel} onChange={e => setNeuProjekt({ ...neuProjekt, titel: e.target.value })}/>
         {neuProjekt.art === 'termin' ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
-            <label style={label}>Datum<input style={input} type="date" value={neuProjekt.datum} onChange={e => setNeuProjekt({ ...neuProjekt, datum: e.target.value })}/></label>
-            <label style={label}>Bis (nur wenn mehrtägig)<input style={input} type="date" min={neuProjekt.datum || undefined} value={neuProjekt.bis} onChange={e => setNeuProjekt({ ...neuProjekt, bis: e.target.value })}/></label>
-            <label style={label}>Uhrzeit<input style={input} type="time" value={neuProjekt.uhrzeit} onChange={e => setNeuProjekt({ ...neuProjekt, uhrzeit: e.target.value })}/></label>
-            <label style={label}>Art<select style={input} value={neuProjekt.typ} onChange={e => setNeuProjekt({ ...neuProjekt, typ: e.target.value })}>{['Veranstaltung', 'Workshop', 'Workaway', 'Volontariat', 'Sonstiges'].map(t => <option key={t}>{t}</option>)}</select></label>
-            <label style={label}>Wer sieht es<select style={input} value={neuProjekt.sichtbarkeit} onChange={e => setNeuProjekt({ ...neuProjekt, sichtbarkeit: e.target.value })}>{[['bewohner', 'Nur Bewohner'], ['gast', 'Bewohner und Gäste'], ...(versteckt ? [] : [['oeffentlich', 'Angebot auch für draußen']])].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+          <div style={{ display: 'grid', gap: 8 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8 }}>
+              <label style={{ ...label, minWidth: 0 }}>Datum<input style={{ ...input, minWidth: 0, minHeight: 38 }} type="date" value={neuProjekt.datum} onChange={e => setNeuProjekt({ ...neuProjekt, datum: e.target.value })}/></label>
+              <label style={{ ...label, minWidth: 0 }}>Uhrzeit<input style={{ ...input, minWidth: 0, minHeight: 38 }} type="time" value={neuProjekt.uhrzeit} onChange={e => setNeuProjekt({ ...neuProjekt, uhrzeit: e.target.value })}/></label>
+            </div>
+            <label style={{ fontSize: 13, display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={!!neuProjekt.mehrtaegig} onChange={e => setNeuProjekt({ ...neuProjekt, mehrtaegig: e.target.checked, bis: e.target.checked ? neuProjekt.bis : '' })}/> Mehrtägig</label>
+            {neuProjekt.mehrtaegig && <label style={{ ...label, minWidth: 0, maxWidth: 260 }}>Bis<input style={{ ...input, minWidth: 0, minHeight: 38 }} type="date" min={neuProjekt.datum || undefined} value={neuProjekt.bis} onChange={e => setNeuProjekt({ ...neuProjekt, bis: e.target.value })}/></label>}
+            <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+              {neuProjekt.sichtWahl ? (
+                <select style={{ border: 'none', background: 'none', color: 'var(--muted)', fontSize: 12, padding: 0, textDecoration: 'underline' }} value={neuProjekt.sichtbarkeit} onChange={e => setNeuProjekt({ ...neuProjekt, sichtbarkeit: e.target.value })}>{[['bewohner', 'Sichtbar: nur Bewohner'], ['gast', 'Sichtbar: Bewohner und Gäste'], ...(versteckt ? [] : [['oeffentlich', 'Sichtbar: auch für draußen (Angebot)']])].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+              ) : (
+                <>Sichtbar: {({ bewohner: 'nur Bewohner', gast: 'Bewohner und Gäste', oeffentlich: 'auch für draußen' })[neuProjekt.sichtbarkeit]} · <button type="button" onClick={() => setNeuProjekt({ ...neuProjekt, sichtWahl: true })} style={{ border: 'none', background: 'none', padding: 0, color: 'var(--muted)', fontSize: 12, textDecoration: 'underline', cursor: 'pointer' }}>ändern</button></>
+              )}
+            </div>
           </div>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 8, alignItems: 'center' }}>
