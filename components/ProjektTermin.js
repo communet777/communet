@@ -13,7 +13,7 @@ const btn = { border: 'none', background: 'var(--g)', color: 'white', borderRadi
 const input = { padding: '8px 10px', borderRadius: 8, border: '1.5px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: 14, width: '100%', boxSizing: 'border-box' }
 const label = { fontSize: 12, color: 'var(--muted)', display: 'grid', gap: 4 }
 
-export default function ProjektTermin({ pid, user, projekt, versteckt, setMsg, onVerknuepft }) {
+export default function ProjektTermin({ pid, user, projekt, versteckt, setMsg, onVerknuepft, onOffer, ohneKopf }) {
   const [offer, setOffer] = useState(null)
   const [isOwner, setIsOwner] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -23,7 +23,7 @@ export default function ProjektTermin({ pid, user, projekt, versteckt, setMsg, o
   useEffect(() => {
     setOffer(null)
     if (!projekt.offer_id) return
-    supabase.from('offers').select('*').eq('id', projekt.offer_id).maybeSingle().then(({ data }) => setOffer(data))
+    supabase.from('offers').select('*').eq('id', projekt.offer_id).maybeSingle().then(({ data }) => { setOffer(data); onOffer && onOffer(data) })
   }, [projekt.offer_id])
 
   useEffect(() => {
@@ -77,14 +77,14 @@ export default function ProjektTermin({ pid, user, projekt, versteckt, setMsg, o
   const tag = s => new Date(s + 'T12:00').toLocaleDateString('de-DE', { day: '2-digit', month: 'short', year: 'numeric' })
   return (
     <div>
-      <div style={{ ...card, display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'end', justifyContent: 'space-between' }}>
+      {!ohneKopf && <div style={{ ...card, display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'end', justifyContent: 'space-between' }}>
         <div>
           <strong>{offer.titel}</strong>
           <div style={{ fontSize: 13, color: 'var(--muted)' }}>📅 {tag(offer.datum || offer.von)}{offer.bis ? ' – ' + tag(offer.bis) : ''}{offer.uhrzeit ? ' · ' + offer.uhrzeit.slice(0, 5) + ' Uhr' : ''} · {offer.typ}</div>
           <Link href={`/angebote/${offer.id}`} style={{ fontSize: 13, color: 'var(--g)' }}>Eigene Seite öffnen →</Link>
         </div>
         <label style={label}>Wer sieht es<select style={input} value={offer.sichtbarkeit} onChange={e => sichtbarkeit(e.target.value)}>{optionen.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
-      </div>
+      </div>}
       <OfferOrganisation offer={offer} asId={pid} role="owner" chat={isOwner} onOfferChange={p => setOffer(o => ({ ...o, ...p }))}/>
     </div>
   )

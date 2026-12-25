@@ -227,6 +227,9 @@ const LEER = { art: 'anwesenheit', titel: '', gruppe: '', datum: '', datumBis: '
 function Kalender({ pid, bewohner, versteckt, setMsg, onProjekt }) {
   const [monat, setMonat] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) })
   const [termine, setTermine] = useState([])
+  const router = useRouter()
+  // Termin mit eigener Seite (Weihnachtsfeier usw.) direkt öffnen, alles andere als Fenster in der Mitte
+  const oeffne = t => t.angebot ? router.push(`/profil/termin?offer=${t.angebot}`) : setSel(t.id)
   const [artFilter, setArtFilter] = useState('alle')
   const [visFilter, setVisFilter] = useState('bewohner')
   const [gruppenAlle, setGruppenAlle] = useState([])
@@ -481,7 +484,7 @@ function Kalender({ pid, bewohner, versteckt, setMsg, onProjekt }) {
                 </div>
                 <div style={{ position: 'absolute', left: 0, right: 0, top: 26, display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', columnGap: 4, rowGap: 3, gridAutoRows: 24, pointerEvents: 'none' }}>
                   {w.segs.map(sg => (
-                    <button key={sg.t.id + '-' + wi} type="button" onClick={() => setSel(sg.t.id)} title={sg.t.titel}
+                    <button key={sg.t.id + '-' + wi} type="button" onClick={() => oeffne(sg.t)} title={sg.t.titel}
                       style={{ gridColumn: `${sg.c0 + 1} / ${sg.c1 + 2}`, gridRow: sg.lane + 1, pointerEvents: 'auto', border: sel === sg.t.id ? '2px solid var(--text)' : 'none', background: sg.t.farbe[0], color: sg.t.farbe[1], fontSize: 12, textAlign: 'left', padding: '0 7px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'pointer', minHeight: 24, margin: '0 1px',
                         borderRadius: `${sg.vorher ? 0 : 12}px ${sg.nachher ? 0 : 12}px ${sg.nachher ? 0 : 12}px ${sg.vorher ? 0 : 12}px` }}>
                       {sg.t.art === 'termin' && <b>{VIS_STYLE[sg.t.sichtbarkeit].tag} </b>}{sg.t.art === 'termin' && sg.t.s.getTime() === sg.t.e.getTime() ? zeit(sg.t) + ' ' : ''}{sg.t.titel}
@@ -501,10 +504,11 @@ function Kalender({ pid, bewohner, versteckt, setMsg, onProjekt }) {
       </div>
 
       {gewaehlt && (
-        <div style={{ ...card, marginTop: 12, display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+        <div onClick={() => setSel(null)} style={{ position: 'fixed', inset: 0, zIndex: 900, background: 'rgba(0,0,0,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+        <div role="dialog" aria-modal="true" onClick={e => e.stopPropagation()} style={{ ...card, margin: 0, width: '100%', maxWidth: 440, padding: 22, boxShadow: '0 12px 40px rgba(0,0,0,0.25)', display: 'grid', gap: 14 }}>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontWeight: 600 }}>{gewaehlt.titel}</div>
-            <div style={{ fontSize: 13, color: 'var(--muted)' }}>
+            <div style={{ fontWeight: 700, fontSize: 20 }}>{gewaehlt.titel}</div>
+            <div style={{ fontSize: 15, color: 'var(--muted)', marginTop: 4 }}>
               {gewaehlt.angebot ? 'Angebot' : gewaehlt.feiertag ? 'Feiertag in Frankreich' : gewaehlt.art === 'anwesenheit' ? 'Anwesenheit' : 'Termin'} · {datum(gewaehlt.s)}{gewaehlt.e > gewaehlt.s ? ' bis ' + datum(gewaehlt.e) : ''}{gewaehlt.art === 'termin' && gewaehlt.s.getTime() === gewaehlt.e.getTime() ? ' · ' + zeit(gewaehlt) + ' Uhr' : ''}{gewaehlt.ort ? ' · ' + gewaehlt.ort : ''}
             </div>
             <div style={{ fontSize: 12, marginTop: 4 }}>
@@ -513,11 +517,12 @@ function Kalender({ pid, bewohner, versteckt, setMsg, onProjekt }) {
             </div>
             {gewaehlt.beschreibung && <div style={{ fontSize: 14, marginTop: 6 }}>{gewaehlt.beschreibung}</div>}
           </div>
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
             {gewaehlt.angebot && <Link href={`/angebote/${gewaehlt.angebot}`} style={{ ...btn, textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>Angebot öffnen</Link>}
             {bewohner && !gewaehlt.feiertag && !gewaehlt.angebot && <button type="button" style={btnLight} onClick={() => loeschen(gewaehlt.id)}>Löschen</button>}
             <button type="button" style={btnLight} onClick={() => setSel(null)}>Schließen</button>
           </div>
+        </div>
         </div>
       )}
 
@@ -530,7 +535,7 @@ function Kalender({ pid, bewohner, versteckt, setMsg, onProjekt }) {
       <div style={{ fontSize: 13, fontWeight: 600, margin: '8px 0' }}>Termine im {MONATE[monat.getMonth()]} ({liste.length})</div>
       {liste.length === 0 && <p style={{ color: 'var(--muted)', fontSize: 13 }}>Keine Termine in diesem Monat.</p>}
       {liste.map(t => (
-        <button key={t.id} type="button" onClick={() => setSel(t.id)} style={{ ...card, display: 'block', width: '100%', textAlign: 'left', border: 'none', cursor: 'pointer', color: 'var(--text)', borderLeft: `6px solid ${t.farbe[1]}` }}>
+        <button key={t.id} type="button" onClick={() => oeffne(t)} style={{ ...card, display: 'block', width: '100%', textAlign: 'left', border: 'none', cursor: 'pointer', color: 'var(--text)', borderLeft: `6px solid ${t.farbe[1]}` }}>
           <div style={{ fontWeight: 600 }}>{t.titel}</div>
           <div style={{ fontSize: 13, color: 'var(--muted)' }}>{t.angebot ? 'Angebot' : t.feiertag ? 'Feiertag' : t.art === 'anwesenheit' ? 'Anwesend' : 'Termin'} · {datum(t.s)}{t.e > t.s ? ' bis ' + datum(t.e) : ''}{t.art === 'termin' && t.s.getTime() === t.e.getTime() ? ' · ' + zeit(t) + ' Uhr' : ''}</div>
         </button>
@@ -922,6 +927,10 @@ function Aufgaben({ pid, user, members, versteckt, setMsg }) {
   const [pf, setPf] = useState('alle')
   const [neuProjekt, setNeuProjekt] = useState({ art: 'termin', titel: '', laufend: false, ort_id: '', datum: '', bis: '', uhrzeit: '', typ: 'Veranstaltung', sichtbarkeit: 'bewohner' })
   const [tRefresh, setTRefresh] = useState(0)
+  const [neuOffen, setNeuOffen] = useState(false)
+  const [neueAufgabe, setNeueAufgabe] = useState(false)
+  const [offers, setOffers] = useState({})
+  const router = useRouter()
   const [toast, setToast] = useState('')
   const toastTimer = useRef(null)
   const detailRef = useRef(null)
@@ -944,6 +953,11 @@ function Aufgaben({ pid, user, members, versteckt, setMsg }) {
     setProjekte(p.data || [])
     setAufgaben(a.data || [])
     setRaeume(o.data || [])
+    const ids = (p.data || []).map(x => x.offer_id).filter(Boolean)
+    if (ids.length) {
+      const { data: off } = await supabase.from('offers').select('id,datum,von,bis,uhrzeit').in('id', ids)
+      const m = {}; (off || []).forEach(x => { m[x.id] = x }); setOffers(m)
+    }
   }
   useEffect(() => { load() }, [pid])
 
@@ -973,10 +987,7 @@ function Aufgaben({ pid, user, members, versteckt, setMsg }) {
     }
     setMsg('')
     setNeuProjekt({ ...neuProjekt, titel: '', datum: '', bis: '', uhrzeit: '', laufend: false, mehrtaegig: false, sichtWahl: false, sichtbarkeit: 'bewohner' })
-    await load()
-    setPf(pr.id)
-    setF(x => ({ ...x, projekt_id: pr.id }))
-    bestaetigen(`✓ ${n.art === 'termin' ? 'Termin' : 'Projekt'} „${n.titel.trim()}“ angelegt${n.art === 'termin' ? ' und im Kalender eingetragen' : ''}`, true)
+    router.push(`/profil/termin?id=${pr.id}&neu=1`)
   }
 
 
@@ -995,7 +1006,7 @@ function Aufgaben({ pid, user, members, versteckt, setMsg }) {
     }
     const iv = Number(f.intervall) || null
     const faellig = f.faellig || (iv ? dayKey(addDays(new Date(), iv)) : null)
-    const { error } = await supabase.from('kommune_aufgaben').insert({ kommune_id: pid, titel: f.titel.trim(), projekt_id: f.projekt_id || null, zustaendig: f.zustaendig || null, faellig, intervall_tage: iv, ort_id: f.ort_id || null })
+    const { error } = await supabase.from('kommune_aufgaben').insert({ kommune_id: pid, titel: f.titel.trim(), projekt_id: null, zustaendig: f.zustaendig || null, faellig, intervall_tage: iv, ort_id: f.ort_id || null })
     if (error) { setMsg('Speichern fehlgeschlagen: ' + error.message); return }
     setMsg('')
     setF({ titel: '', projekt_id: f.projekt_id, zustaendig: '', faellig: '', intervall: 0, ort_id: f.ort_id })
@@ -1028,11 +1039,35 @@ function Aufgaben({ pid, user, members, versteckt, setMsg }) {
   const pill = on => ({ ...btn, background: on ? 'var(--text)' : 'var(--card)', color: on ? 'var(--bg)' : 'var(--text)', border: '1px solid var(--border)', borderRadius: 999 })
   const sortiert = liste => [...liste].sort((a, b) => (a.faellig || '9999') < (b.faellig || '9999') ? -1 : 1)
 
+  const termine = projekte.filter(p => p.offer_id).map(p => ({ ...p, o: offers[p.offer_id] })).filter(p => p.o)
+    .map(p => ({ ...p, von: p.o.datum || p.o.von, bis: p.o.bis || p.o.datum || p.o.von }))
+    .sort((a, b) => (a.von || '') < (b.von || '') ? -1 : 1)
+  const kommend = termine.filter(t => (t.bis || t.von) >= heute)
+  const vergangen = termine.filter(t => (t.bis || t.von) < heute).reverse()
+  const projekteOhne = projekte.filter(p => !p.offer_id)
+  const offenZahl = id => aufgaben.filter(a => a.projekt_id === id && a.status !== 'fertig').length
+  const einzeln = aufgaben.filter(a => !a.projekt_id)
+  const langDatum = d => new Date(d + 'T12:00').toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })
+  const zeile = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '12px 14px', background: 'var(--card)', borderRadius: 12, marginBottom: 8, color: 'var(--text)', textDecoration: 'none' }
+  const kopf = { fontSize: 13, fontWeight: 600, color: 'var(--muted)', margin: '18px 0 8px' }
+  const TerminZeile = ({ t }) => (
+    <Link href={`/profil/termin?id=${t.id}`} style={zeile}>
+      <span style={{ minWidth: 0 }}>
+        <span style={{ display: 'block', fontWeight: 600 }}>{t.titel}</span>
+        <span style={{ display: 'block', fontSize: 13, color: 'var(--muted)' }}>{langDatum(t.von)}{t.bis && t.bis !== t.von ? ' – ' + langDatum(t.bis) : ''}{t.o.uhrzeit ? ' · ' + t.o.uhrzeit.slice(0, 5) + ' Uhr' : ''}</span>
+      </span>
+      <span style={{ color: 'var(--g)', fontSize: 18 }}>→</span>
+    </Link>
+  )
+
   return (
     <div>
-      <p style={{ fontSize: 13, color: 'var(--muted)', marginTop: 0 }}>Erst einen Termin oder ein Projekt anlegen, dann Aufgaben dazu. Aufgaben werden übernommen, nicht zugeteilt; wiederkehrende kommen nach dem Erledigen von selbst wieder.</p>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 4 }}>
+        {!neuOffen && <button type="button" style={btn} onClick={() => setNeuOffen(true)}>+ Neu</button>}
+      </div>
+      {neuOffen && (
       <form onSubmit={projektAnlegen} style={{ ...card, display: 'grid', gap: 8 }}>
-        <strong>Neues Projekt oder neuer Termin</strong>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><strong>Neu anlegen</strong><button type="button" onClick={() => setNeuOffen(false)} aria-label="Schließen" style={{ border: 'none', background: 'none', color: 'var(--muted)', fontSize: 20, cursor: 'pointer' }}>×</button></div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button type="button" style={neuProjekt.art === 'termin' ? btn : btnLight} onClick={() => setNeuProjekt({ ...neuProjekt, art: 'termin' })}>📅 Termin</button>
           <button type="button" style={neuProjekt.art === 'projekt' ? btn : btnLight} onClick={() => setNeuProjekt({ ...neuProjekt, art: 'projekt' })}>🛠️ Projekt</button>
@@ -1062,41 +1097,53 @@ function Aufgaben({ pid, user, members, versteckt, setMsg }) {
         )}
         <div><button type="submit" style={btn}>{neuProjekt.art === 'termin' ? 'Termin anlegen' : 'Projekt anlegen'}</button></div>
       </form>
+      )}
 
+      <div style={kopf}>📅 Termine</div>
+      {kommend.length === 0 && <div style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 8 }}>Keine anstehenden Termine.</div>}
+      {kommend.map(t => <TerminZeile key={t.id} t={t}/>)}
+      {vergangen.length > 0 && (
+        <details style={{ marginBottom: 8 }}>
+          <summary style={{ cursor: 'pointer', fontSize: 13, color: 'var(--muted)', padding: '4px 0' }}>Vergangene Termine ({vergangen.length})</summary>
+          <div style={{ marginTop: 8, opacity: 0.75 }}>{vergangen.map(t => <TerminZeile key={t.id} t={t}/>)}</div>
+        </details>
+      )}
+
+      <div style={kopf}>🛠️ Projekte</div>
+      {projekteOhne.length === 0 && <div style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 8 }}>Keine Projekte.</div>}
+      {projekteOhne.map(p => (
+        <Link key={p.id} href={`/profil/termin?id=${p.id}`} style={zeile}>
+          <span style={{ minWidth: 0 }}>
+            <span style={{ display: 'block', fontWeight: 600 }}>{p.titel}{p.laufend ? ' ↻' : ''}</span>
+            <span style={{ display: 'block', fontSize: 13, color: 'var(--muted)' }}>{offenZahl(p.id) ? `${offenZahl(p.id)} offene Aufgaben` : 'Keine offenen Aufgaben'}{p.ort_id && raumName(p.ort_id) ? ' · ' + raumName(p.ort_id) : ''}</span>
+          </span>
+          <span style={{ color: 'var(--g)', fontSize: 18 }}>→</span>
+        </Link>
+      ))}
+
+      <div style={{ ...kopf, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span>✅ Einzelne Aufgaben</span>
+        {!neueAufgabe && <button type="button" style={{ ...btnLight, minHeight: 30, padding: '4px 10px' }} onClick={() => setNeueAufgabe(true)}>+ Aufgabe</button>}
+      </div>
+      {neueAufgabe && (
       <form onSubmit={aufgabeAnlegen} style={{ ...card, display: 'grid', gap: 8 }}>
-        <strong>Neue Aufgabe</strong>
-        <span style={{ fontSize: 12, color: 'var(--muted)' }}>Eine einzelne Tätigkeit, z. B. Tisch decken oder Ziegel bestellen. Sie gehört zu einem Termin, einem Projekt oder steht für sich.</span>
+        <strong>Neue einzelne Aufgabe</strong>
         <input style={input} required placeholder="Was ist zu tun?" value={f.titel} onChange={e => setF({ ...f, titel: e.target.value })}/>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
-          <label style={label}>Gehört zu<select style={input} value={f.projekt_id} onChange={e => setF({ ...f, projekt_id: e.target.value })}>
-            <option value="">Nichts (einzelne Aufgabe)</option>
-            {projekte.some(p => p.offer_id) && <optgroup label="Termine">{projekte.filter(p => p.offer_id).map(p => <option key={p.id} value={p.id}>📅 {p.titel}</option>)}</optgroup>}
-            {projekte.some(p => !p.offer_id) && <optgroup label="Projekte">{projekte.filter(p => !p.offer_id).map(p => <option key={p.id} value={p.id}>🛠️ {p.titel}</option>)}</optgroup>}
-          </select></label>
-          {!projekte.find(p => p.id === f.projekt_id)?.offer_id && <>
+          <>
             <label style={label}>Raum<select style={input} value={f.ort_id} onChange={e => setF({ ...f, ort_id: e.target.value })}><option value="">Kein bestimmter Raum</option>{raeume.map(r => <option key={r.id} value={r.id}>{r.titel}</option>)}</select></label>
             <label style={label}>Wer macht es<select style={input} value={f.zustaendig} onChange={e => setF({ ...f, zustaendig: e.target.value })}><option value="">Noch frei</option>{personen.map(p => <option key={p.user_id} value={p.user_id}>{p.name}</option>)}</select></label>
             <label style={label}>Wiederholung<select style={input} value={f.intervall} onChange={e => setF({ ...f, intervall: e.target.value })}>{INTERVALLE.map(i => <option key={i[0]} value={i[0]}>{i[1]}</option>)}</select></label>
-          </>}
-          <label style={label}>{projekte.find(p => p.id === f.projekt_id)?.offer_id ? 'An welchem Tag (optional)' : 'Fällig am'}<input style={input} type="date" value={f.faellig} onChange={e => setF({ ...f, faellig: e.target.value })}/></label>
+          </>
+          <label style={label}>Fällig am<input style={input} type="date" value={f.faellig} onChange={e => setF({ ...f, faellig: e.target.value })}/></label>
         </div>
-        <div><button type="submit" style={btn}>Aufgabe anlegen</button></div>
+        <div style={{ display: 'flex', gap: 8 }}><button type="submit" style={btn}>Anlegen</button><button type="button" style={btnLight} onClick={() => setNeueAufgabe(false)}>Fertig</button></div>
       </form>
-
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
-        <button type="button" style={pill(pf === 'alle')} onClick={() => setPf('alle')}>Alle</button>
-        {projekte.map(p => <button key={p.id} type="button" style={pill(pf === p.id)} onClick={() => setPf(p.id)}>{p.offer_id ? '📅 ' : '🛠️ '}{p.titel}{p.laufend ? ' ↻' : ''}</button>)}
-        <button type="button" style={pill(pf === 'ohne')} onClick={() => setPf('ohne')}>Einzelne Aufgaben</button>
-      </div>
-
-      <div ref={detailRef} style={{ scrollMarginTop: 16 }}/>
-      {toast && <div role="status" aria-live="polite" style={{ position: 'fixed', left: '50%', bottom: 96, transform: 'translateX(-50%)', zIndex: 1000, background: '#173F4A', color: '#fff', padding: '12px 18px', borderRadius: 12, fontSize: 14, fontWeight: 600, boxShadow: '0 6px 20px rgba(0,0,0,0.25)', maxWidth: 'calc(100vw - 32px)', textAlign: 'center' }}>{toast}</div>}
-      {gewaehlt && <ProjektTermin key={gewaehlt.id + '-' + tRefresh} pid={pid} user={user} projekt={gewaehlt} versteckt={versteckt} setMsg={setMsg}
-        onVerknuepft={offer_id => setProjekte(list => list.map(p => p.id === gewaehlt.id ? { ...p, offer_id } : p))}/>}
-
-      {!nurTermin && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'flex-start' }}>
+      )}
+      {einzeln.length === 0 && !neueAufgabe && <div style={{ fontSize: 13, color: 'var(--muted)' }}>Keine einzelnen Aufgaben.</div>}
+      {einzeln.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'flex-start' }}>
         {STATUS.map((s, si) => {
-          const liste = sortiert(sicht.filter(a => a.status === s.value))
+          const liste = sortiert(einzeln.filter(a => a.status === s.value))
           return (
             <div key={s.value} style={{ flex: '1 1 260px', minWidth: 0, background: 'var(--card)', borderRadius: 12, padding: 12, boxSizing: 'border-box' }}>
               <div style={{ fontWeight: 600, marginBottom: 8 }}>{s.label} · {liste.length}</div>
