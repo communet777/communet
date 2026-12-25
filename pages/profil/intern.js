@@ -310,7 +310,7 @@ function Kalender({ pid, bewohner, versteckt, setMsg }) {
   })
   const gruppen = [...new Set([...gruppenAlle, FEIERTAG_GRUPPE, ANGEBOT_GRUPPE, ...alle.map(t => t.gruppe).filter(Boolean)])]
   const sichtbar = alle.filter(t =>
-    (artFilter === 'alle' || t.art === artFilter) &&
+    (artFilter === 'alle' || t.art === artFilter || t.angebot) &&
     (visFilter === 'alle' || t.sichtbarkeit === visFilter || t.angebot) &&
     !(t.gruppe && ausgeblendet.includes(t.gruppe)))
   const heute = dayKey(new Date())
