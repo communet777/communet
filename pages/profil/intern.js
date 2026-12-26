@@ -1,3 +1,4 @@
+import Pfeil from '../../components/Pfeil'
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/router'
 import Link from 'next/link'
@@ -217,7 +218,7 @@ export default function Intern() {
       <Nav/>
       <div className={styles.container} style={{ maxWidth: 1080 }}>
         <div className={styles.header}>
-          <Link href="/profil" className={styles.back}>← Profil</Link>
+          <Link href="/profil" className={styles.back}><Pfeil r="links"/> Profil</Link>
           <h1 className={styles.title}>Interner Bereich{name ? ` – ${name}` : ''}</h1>
         </div>
         {pid && <InternInhalt pid={pid} user={user} onName={setName}/>}
@@ -768,7 +769,7 @@ function Karte({ pid, setMsg, startOrt }) {
         <div style={{ fontSize: 13, margin: '4px 0 8px', color: o.probleme ? '#b3261e' : 'var(--muted)' }}><span style={label}>Probleme</span>{o.probleme || 'Keine eingetragen'}</div>
         {o.beschreibung && <p style={{ margin: '0 0 8px', fontSize: 13, color: 'var(--muted)' }}>{o.beschreibung}</p>}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <Link href={`/profil/raum?id=${o.id}`} style={{ ...btn, textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>Raumseite öffnen →</Link>
+          <Link href={`/profil/raum?id=${o.id}`} style={{ ...btn, textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>Raumseite öffnen <Pfeil/></Link>
           <button type="button" style={btnLight} onClick={() => ortLoeschen(o)}>Löschen</button>
         </div>
       </div>
@@ -817,7 +818,7 @@ function Karte({ pid, setMsg, startOrt }) {
                         <span style={{ display: 'flex', gap: 6, fontSize: 12, flexShrink: 0, alignItems: 'center' }}>
                           {o.probleme && <span style={{ color: '#b3261e', fontWeight: 600 }}>!</span>}
                           {offen[o.id] ? <span style={{ color: 'var(--muted)' }}>{offen[o.id]} offen</span> : null}
-                          <Link href={`/profil/raum?id=${o.id}`} aria-label={`Raumseite ${o.titel}`} style={{ color: 'var(--g)', textDecoration: 'none', padding: '6px 8px', fontSize: 15 }}>→</Link>
+                          <Link href={`/profil/raum?id=${o.id}`} aria-label={`Raumseite ${o.titel}`} style={{ color: 'var(--g)', textDecoration: 'none', padding: '6px 8px', fontSize: 15 }}><Pfeil/></Link>
                         </span>
                       </div>
                     )
@@ -1061,7 +1062,7 @@ function Aufgaben({ pid, user, members, versteckt, setMsg }) {
         <span style={{ display: 'block', fontWeight: 600 }}>{t.titel}</span>
         <span style={{ display: 'block', fontSize: 13, color: 'var(--muted)' }}>{langDatum(t.von)}{t.bis && t.bis !== t.von ? ' – ' + langDatum(t.bis) : ''}{t.o.uhrzeit ? ' · ' + t.o.uhrzeit.slice(0, 5) + ' Uhr' : ''}</span>
       </span>
-      <span style={{ color: 'var(--g)', fontSize: 18 }}>→</span>
+      <span style={{ color: 'var(--g)', fontSize: 18 }}><Pfeil/></span>
     </Link>
   )
 
@@ -1117,10 +1118,10 @@ function Aufgaben({ pid, user, members, versteckt, setMsg }) {
       {projekteOhne.map(p => (
         <Link key={p.id} href={`/profil/termin?id=${p.id}`} style={zeile}>
           <span style={{ minWidth: 0 }}>
-            <span style={{ display: 'block', fontWeight: 600 }}>{p.titel}{p.laufend ? ' ↻' : ''}</span>
+            <span style={{ display: 'block', fontWeight: 600 }}>{p.titel}{p.laufend ? <> <Pfeil r="wieder"/></> : ''}</span>
             <span style={{ display: 'block', fontSize: 13, color: 'var(--muted)' }}>{offenZahl(p.id) ? `${offenZahl(p.id)} offene Aufgaben` : 'Keine offenen Aufgaben'}{p.ort_id && raumName(p.ort_id) ? ' · ' + raumName(p.ort_id) : ''}</span>
           </span>
-          <span style={{ color: 'var(--g)', fontSize: 18 }}>→</span>
+          <span style={{ color: 'var(--g)', fontSize: 18 }}><Pfeil/></span>
         </Link>
       ))}
 
@@ -1152,7 +1153,7 @@ function Aufgaben({ pid, user, members, versteckt, setMsg }) {
                 const ueberfaellig = a.faellig && a.faellig < heute && a.status !== 'fertig'
                 return (
                   <div key={a.id} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 10, padding: 10, marginBottom: 8 }}>
-                    <div style={{ fontWeight: 600 }}>{a.intervall_tage ? '↻ ' : ''}{a.titel}</div>
+                    <div style={{ fontWeight: 600 }}>{a.intervall_tage ? <><Pfeil r="wieder"/> </> : ''}{a.titel}</div>
                     <div style={{ fontSize: 13, color: 'var(--muted)', margin: '4px 0 2px' }}>{projektName(a.projekt_id)}{a.ort_id && raumName(a.ort_id) ? ' · ' + raumName(a.ort_id) : ''} · {wer(a.zustaendig)}</div>
                     {a.intervall_tage ? <div style={{ fontSize: 12, color: 'var(--muted)' }}>{intervallLabel(a.intervall_tage)}{a.zuletzt_erledigt ? ' · zuletzt erledigt ' + kurzDatum(a.zuletzt_erledigt) : ''}</div> : null}
                     {a.faellig && <div style={{ fontSize: 13, fontWeight: ueberfaellig ? 600 : 400, color: ueberfaellig ? '#b3261e' : 'var(--muted)' }}>{ueberfaellig ? 'Überfällig seit ' : 'Fällig '}{kurzDatum(a.faellig)}</div>}

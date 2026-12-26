@@ -1,3 +1,4 @@
+import Pfeil from '../../components/Pfeil'
 import Link from'next/link'
 import Icon from'../../components/Icon'
 import{useRouter}from'next/router'
@@ -25,7 +26,7 @@ const{id}=router.query
 const{byCommunity}=useFarmLinks()
 const k=COMMUNITIES.find(c=>c.id===parseInt(id))
 if(!k&&(!catalogLoaded||!router.isReady))return<div><Nav/></div>
-if(!k)return<div><Nav/><div style={{padding:48,textAlign:'center',color:'var(--muted)'}}>— <Link href="/kommunen"style={{color:'var(--g)'}}>{t('profile_back')}</Link></div></div>
+if(!k)return<div><Nav/><div style={{padding:48,textAlign:'center',color:'var(--muted)'}}>— <Link href="/kommunen"style={{color:'var(--g)'}}><Pfeil r="links"/> {t('profile_back')}</Link></div></div>
 const status=getStatusInfo(k.status)
 const besucher=getBesucher(k.besucher||'unbekannt')
 const isActive=k.status==='aktiv'
@@ -96,7 +97,7 @@ return(
 <Link key={h.farm_id}href={`/hoflaeden/${encodeURIComponent(h.farm_id)}`}style={{display:'flex',alignItems:'center',gap:10,padding:'10px 12px',borderRadius:10,border:'.5px solid var(--border)',background:'var(--surface)',textDecoration:'none',color:'var(--text)',fontSize:13}}>
 <TypIcon src={ICONS.korb}size={16}badge bg={FARM_COLOR}/>
 <span style={{flex:1}}>{h.farm_name||(lang==='en'?'Farm shop':'Hofladen')}</span>
-<span style={{color:'var(--g)',fontSize:12}}>{lang==='en'?'Open farm shop →':'Zum Hofladen →'}</span>
+<span style={{color:'var(--g)',fontSize:12}}>{lang==='en'?'Open farm shop':'Zum Hofladen'} <Pfeil/></span>
 </Link>
 ))}
 </div>

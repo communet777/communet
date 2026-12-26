@@ -1,3 +1,4 @@
+import Pfeil from '../../components/Pfeil'
 import{useRouter}from'next/router'
 import Icon from'../../components/Icon'
 import{useState,useEffect}from'react'
@@ -131,12 +132,12 @@ style={{position:'absolute',bottom:-52,right:28,width:150,height:104,borderRadiu
 <div className={styles.sectionTitle}>Hintergrund{w.wiki_title?`: ${w.wiki_title}`:''}</div>
 <p style={{fontSize:11,color:'var(--muted)',marginTop:-4,marginBottom:8}}>Wikipedia-Verknüpfung von OpenStreetMap — meist der Fluss oder Ort, nicht die Quelle selbst</p>
 {w.wiki_extract&&<p className={styles.desc}>{w.wiki_extract}</p>}
-<a href={w.wiki_url}target="_blank"rel="noopener noreferrer"style={{fontSize:13,color:'var(--g)'}}>Artikel lesen ↗</a>
+<a href={w.wiki_url}target="_blank"rel="noopener noreferrer"style={{fontSize:13,color:'var(--g)'}}>Artikel lesen <Pfeil r="extern"/></a>
 {w.wiki_image_url&&!imgFailed&&(
 <p style={{fontSize:11,color:'var(--muted)',marginTop:8}}>
 Foto: {w.wiki_image_author||'Urheber siehe Dateiseite'}
 {w.wiki_image_license&&<>{' · '}{w.wiki_image_license_url?<a href={w.wiki_image_license_url}target="_blank"rel="noopener noreferrer"style={{color:'var(--muted)'}}>{w.wiki_image_license}</a>:w.wiki_image_license}</>}
-{' · '}<a href={w.wiki_image_file_url||w.wiki_url}target="_blank"rel="noopener noreferrer"style={{color:'var(--muted)'}}>Wikimedia Commons ↗</a>
+{' · '}<a href={w.wiki_image_file_url||w.wiki_url}target="_blank"rel="noopener noreferrer"style={{color:'var(--muted)'}}>Wikimedia Commons <Pfeil r="extern"/></a>
 </p>
 )}
 </div>
@@ -150,13 +151,13 @@ Foto: {w.wiki_image_author||'Urheber siehe Dateiseite'}
 </p>
 </div>
 <div className={styles.section}>
-<a href={osm}target="_blank"rel="noopener noreferrer"style={{fontSize:11,color:'var(--muted)'}}>Daten: © OpenStreetMap-Mitwirkende (ODbL) ↗</a>
+<a href={osm}target="_blank"rel="noopener noreferrer"style={{fontSize:11,color:'var(--muted)'}}>Daten: © OpenStreetMap-Mitwirkende (ODbL) <Pfeil r="extern"/></a>
 </div>
 </div>
 <div className={styles.sidebar}>
 <div className={styles.sideCard}>
 <a href={route}target="_blank"rel="noopener noreferrer"className={styles.inviteBtn}style={{width:'100%',textAlign:'center',display:'block',background:color}}>🧭 Route planen</a>
-<a href={osm}target="_blank"rel="noopener noreferrer"style={{display:'block',textAlign:'center',marginTop:8,fontSize:12,color:'var(--g)'}}>Quelle öffnen ↗</a>
+<a href={osm}target="_blank"rel="noopener noreferrer"style={{display:'block',textAlign:'center',marginTop:8,fontSize:12,color:'var(--g)'}}>Quelle öffnen <Pfeil r="extern"/></a>
 </div>
 <div className={styles.sideCard}>
 <div className={styles.sideTitle}><Icon name="standort"/> Lage</div>

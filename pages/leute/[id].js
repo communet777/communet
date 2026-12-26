@@ -1,3 +1,4 @@
+import Pfeil from '../../components/Pfeil'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/router'
 import Link from 'next/link'
@@ -26,7 +27,7 @@ export default function Person() {
     <div style={{minHeight:'100vh',background:'var(--bg)'}}>
       <Nav/>
       <div style={{maxWidth:600,margin:'0 auto',padding:'32px 20px 80px'}}>
-        <Link href="/leute" style={{fontSize:13,color:'var(--muted)',textDecoration:'none'}}>← Leute</Link>
+        <Link href="/leute" style={{fontSize:13,color:'var(--muted)',textDecoration:'none'}}><Pfeil r="links"/> Leute</Link>
         {done && !p && <p style={{marginTop:24,color:'var(--muted)'}}>Profil nicht gefunden.</p>}
         {p && (
           <div style={{marginTop:20,background:'var(--card)',borderRadius:16,padding:24,textAlign:'center'}}>

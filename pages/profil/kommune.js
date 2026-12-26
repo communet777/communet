@@ -1,3 +1,4 @@
+import Pfeil from '../../components/Pfeil'
 import { notifyMemberPush } from '../../lib/push'
 import OfferExtraFields,{EMPTY_EXTRA,extraFromOffer,extraToFields} from '../../components/OfferExtraFields'
 import { useState, useEffect, useRef } from 'react'
@@ -211,7 +212,7 @@ export default function KommuneBearbeiten() {
       <Nav/>
       <div className={styles.container}>
         <div className={styles.header}>
-          <Link href="/profil" className={styles.back}>← Profil</Link>
+          <Link href="/profil" className={styles.back}><Pfeil r="links"/> Profil</Link>
           <h1 className={styles.title}>{isNew ? 'Neue Kommune anlegen' : 'Kommune bearbeiten'}</h1>
           {!isNew && profileStatus==='pending' && <div className={styles.pendingBanner}>⏳ Wartet auf Freischaltung durch Communet.</div>}
           {!isNew && profileStatus==='approved' && <div className={styles.approvedBanner}>✅ Deine Kommune ist freigeschaltet.</div>}

@@ -1,3 +1,4 @@
+import Pfeil from './Pfeil'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import OfferOrganisation from './OfferOrganisation'
@@ -83,7 +84,7 @@ export default function ProjektTermin({ pid, user, projekt, versteckt, setMsg, o
         <div>
           <strong>{offer.titel}</strong>
           <div style={{ fontSize: 13, color: 'var(--muted)' }}>📅 {tag(offer.datum || offer.von)}{offer.bis ? ' – ' + tag(offer.bis) : ''}{offer.uhrzeit ? ' · ' + offer.uhrzeit.slice(0, 5) + ' Uhr' : ''} · {offer.typ}</div>
-          <Link href={`/angebote/${offer.id}`} style={{ fontSize: 13, color: 'var(--g)' }}>Eigene Seite öffnen →</Link>
+          <Link href={`/angebote/${offer.id}`} style={{ fontSize: 13, color: 'var(--g)' }}>Eigene Seite öffnen <Pfeil/></Link>
         </div>
         <label style={label}>Wer sieht es<select style={input} value={offer.sichtbarkeit} onChange={e => sichtbarkeit(e.target.value)}>{optionen.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
       </div>}

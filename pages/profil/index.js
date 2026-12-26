@@ -1,3 +1,4 @@
+import Pfeil from '../../components/Pfeil'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/router'
 import Link from 'next/link'
@@ -92,7 +93,7 @@ export default function Profil() {
           {isKommune && internAktiv ? <><InternInhalt pid={active.id} user={user}/></> : (<>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:12,flexWrap:'wrap'}}>
 <h2 className={styles.feedTitle}>Dein Feed</h2>
-<Link href="/feed" style={{fontSize:12,color:'var(--g)'}}>Als eigene Seite öffnen →</Link>
+<Link href="/feed" style={{fontSize:12,color:'var(--g)'}}>Als eigene Seite öffnen <Pfeil/></Link>
 </div>
           {feedLoading && <div style={{color:'var(--muted)',fontSize:13,padding:24,textAlign:'center'}}>Lädt...</div>}
           {!feedLoading && feedOffers.length === 0 && (

@@ -1,3 +1,4 @@
+import Pfeil from '../../components/Pfeil'
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/router'
 import Link from 'next/link'
@@ -225,7 +226,7 @@ function KommuneForm({ initial, laender, onCancel, onSaved }) {
 
   return (
     <section className={styles.form}>
-      <button className={styles.back} onClick={onCancel}>← Zurück zur Liste</button>
+      <button className={styles.back} onClick={onCancel}><Pfeil r="links"/> Zurück zur Liste</button>
       <h2 className={styles.formTitle}>{initial.isNew && !initial.id ? 'Neue Kommune' : initial.name}</h2>
       {initial.id && <p className={styles.hint}>Kommune #{initial.id}{!initial.isNew && !initial.edited ? ' · noch unverändert' : ''}</p>}
 
@@ -247,7 +248,7 @@ function KommuneForm({ initial, laender, onCancel, onSaved }) {
         <Field label="Längengrad (lon) *"><input className={styles.input} inputMode="decimal" value={f.lon} onChange={set('lon')} placeholder="11.099" /></Field>
       </div>
       <p className={styles.hint}>
-        Koordinaten findest du auf openstreetmap.org: Rechtsklick auf den Ort → „Adresse anzeigen". {osm && <a href={osm} target="_blank" rel="noreferrer" className={styles.link}>Aktuelle Position prüfen ↗</a>}
+        Koordinaten findest du auf openstreetmap.org: Rechtsklick auf den Ort → „Adresse anzeigen". {osm && <a href={osm} target="_blank" rel="noreferrer" className={styles.link}>Aktuelle Position prüfen <Pfeil r="extern"/></a>}
       </p>
 
       <div className={styles.grid2}>
@@ -285,7 +286,7 @@ function KommuneForm({ initial, laender, onCancel, onSaved }) {
           </button>
         )}
       </div>
-      {initial.id && !initial.hidden && <p className={styles.hint}><Link href={`/kommunen/${initial.id}`} target="_blank" className={styles.link}>Profilseite öffnen ↗</Link></p>}
+      {initial.id && !initial.hidden && <p className={styles.hint}><Link href={`/kommunen/${initial.id}`} target="_blank" className={styles.link}>Profilseite öffnen <Pfeil r="extern"/></Link></p>}
     </section>
   )
 }

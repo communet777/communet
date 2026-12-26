@@ -1,3 +1,4 @@
+import Pfeil from '../../components/Pfeil'
 import TypIcon from '../../components/TypIcon'
 import Icon from'../../components/Icon'
 import { useEffect, useState } from 'react'
@@ -93,7 +94,7 @@ export default function AngebotDetail() {
       <Nav/>
       <div style={{maxWidth:680,margin:'0 auto',padding:'32px 20px 80px'}}>
 
-        <Link href="/angebote" style={{fontSize:13,color:'var(--muted)',textDecoration:'none',display:'inline-block',marginBottom:20}}>← Alle Angebote</Link>
+        <Link href="/angebote" style={{fontSize:13,color:'var(--muted)',textDecoration:'none',display:'inline-block',marginBottom:20}}><Pfeil r="links"/> Alle Angebote</Link>
 
         {/* Badge + Datum */}
         <div style={{display:'flex',gap:8,alignItems:'center',marginBottom:12,flexWrap:'wrap'}}>

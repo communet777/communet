@@ -1,3 +1,4 @@
+import Pfeil from '../components/Pfeil'
 import{useState,useEffect,useMemo}from'react'
 import Icon from'../components/Icon'
 import dynamic from'next/dynamic'
@@ -71,7 +72,7 @@ return(
 <div style={{fontSize:40}}>🔒</div>
 <h1 style={{fontFamily:'Georgia,serif',fontWeight:400,fontSize:22,margin:0}}>{t('supply_locked_title')}</h1>
 <p style={{color:'var(--muted)',maxWidth:420,margin:0}}>{t('supply_locked_desc')}</p>
-<Link href="/auth/login"className={styles.popupBtn}style={{padding:'10px 28px',display:'inline-block'}}>{t('supply_login_cta')}</Link>
+<Link href="/auth/login"className={styles.popupBtn}style={{padding:'10px 28px',display:'inline-block'}}>{t('supply_login_cta')} <Pfeil/></Link>
 </div>
 </div>
 )
@@ -152,7 +153,7 @@ Auch als privat/gesperrt markierte Quellen zeigen
 {selectedFarm.ungefaehr&&<div className={styles.popupLoc}>📍 Lage ungefähr (Ortsmitte) – genaue Adresse beim Hof erfragen</div>}
 {selectedFarm.hinweis&&<div className={styles.popupLoc}>ℹ️ {selectedFarm.hinweis}</div>}
 <FarmCommunityLink farmId={selectedFarm.id}/>
-<a href={`/hoflaeden/${encodeURIComponent(selectedFarm.id)}`}className={`${styles.popupBtn} ${styles.popupBtnFarm}`}>{t('map_view_profile')}</a>
+<a href={`/hoflaeden/${encodeURIComponent(selectedFarm.id)}`}className={`${styles.popupBtn} ${styles.popupBtnFarm}`}>{t('map_view_profile')} <Pfeil/></a>
 </div>
 )}
 {selectedWater&&<WaterPopup w={selectedWater}onClose={()=>setSelectedWater(null)}/>}

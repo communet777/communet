@@ -1,3 +1,4 @@
+import Pfeil from '../components/Pfeil'
 import{useEffect,useState}from'react'
 import Link from'next/link'
 import{useRouter}from'next/router'
@@ -80,7 +81,7 @@ return(
 <div className={styles.heroGlobe}>
 <Link href="/karte" className={styles.globeLink}>
 <img src="/communet_globe.png" alt="Zur Karte" className={styles.globe}/>
-<span className={styles.globeHint}>Zur Karte →</span>
+<span className={styles.globeHint}>Zur Karte <Pfeil/></span>
 </Link>
 </div>
 </section>
@@ -95,7 +96,7 @@ return(
 <GoldLine width={120}/>
 <p className={styles.visionText}>Communet ist eine offene Plattform für alle, die anders leben wollen — oder es bereits tun.</p>
 <p className={styles.visionText}>Wir verbinden Kommunen, Ökodörfer und Kollektive weltweit mit Menschen, die Gemeinschaft suchen. Nicht als Produkt. Nicht als Algorithmus. Sondern als ehrliche, kostenlose Karte des alternativen Lebens.</p>
-<Link href="/ueber-uns" className={styles.textLink}>Mehr über Communet →</Link>
+<Link href="/ueber-uns" className={styles.textLink}>Mehr über Communet <Pfeil/></Link>
 </>
 ):(
 <>
@@ -104,7 +105,7 @@ return(
 <GoldLine width={120}/>
 <p className={styles.visionText}>Communet is an open platform for everyone who wants to live differently — or already does.</p>
 <p className={styles.visionText}>We connect communes, ecovillages and collectives worldwide with people seeking community. Not as a product. Not as an algorithm. But as an honest, free map of alternative living.</p>
-<Link href="/ueber-uns" className={styles.textLink}>About Communet →</Link>
+<Link href="/ueber-uns" className={styles.textLink}>About Communet <Pfeil/></Link>
 </>
 )}
 </Reveal>
@@ -118,7 +119,7 @@ return(
 <span className={styles.kicker}><span className={styles.kickerLine}/>{t('home_section_active')}</span>
 <h2 className={styles.h2Small}>{t('home_section_title')}</h2>
 </div>
-<Link href="/kommunen" className={styles.textLink}>{t('home_see_all')}</Link>
+<Link href="/kommunen" className={styles.textLink}>{t('home_see_all')} <Pfeil/></Link>
 </div>
 <Reveal as="ul" className={styles.activeList}>
 {dbKommunen.slice(0,4).map(k=>(
@@ -147,7 +148,7 @@ return(
 <span className={styles.kicker}><span className={styles.kickerLine}/>{t('home_hl_kicker')}</span>
 <h2 className={styles.h2Small}>{t('home_hl_title')}</h2>
 </div>
-<Link href="/kommunen" className={styles.textLink}>{t('home_see_all')}</Link>
+<Link href="/kommunen" className={styles.textLink}>{t('home_see_all')} <Pfeil/></Link>
 </div>
 <Reveal className={styles.hlGrid}>
 {highlights.map(k=>{
@@ -163,7 +164,7 @@ return(
 <strong>{k.name}</strong>
 <span className={styles.hlLoc}><Icon name="standort" size={13}/> {k.ort}{k.ort&&k.land?' · ':''}{k.land}</span>
 <span className={styles.hlDesc}>{desc}</span>
-<span className={styles.hlMore}>{t('map_view_profile')}</span>
+<span className={styles.hlMore}>{t('map_view_profile')} <Pfeil/></span>
 {foto&&<span className={styles.hlCredit}>Foto: {foto.autor} · {foto.lizenz}</span>}
 </span>
 </Link>

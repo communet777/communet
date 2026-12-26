@@ -1,3 +1,4 @@
+import Pfeil from './Pfeil'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { notifyOfferPush } from '../lib/push'
@@ -184,7 +185,7 @@ export default function OfferChat({ offerId, asId, ankuendigung, embedded }) {
         </div>
         {ready && (unseen > 0 || away) && msgs.length > 0 && (
           <button onClick={() => { scrollToBottom(true); markRead() }} aria-label="Zu den neuesten Nachrichten" style={{ position: 'absolute', right: 10, bottom: 22, borderRadius: 20, border: 'none', background: 'var(--g)', color: 'white', fontSize: 12, fontWeight: 700, padding: '7px 12px', boxShadow: '0 2px 8px rgba(0,0,0,.2)', cursor: 'pointer' }}>
-            ↓ {unseen > 0 ? `${unseen} neu` : 'Neueste'}
+            <Pfeil r="runter"/> {unseen > 0 ? `${unseen} neu` : 'Neueste'}
           </button>
         )}
       </div>

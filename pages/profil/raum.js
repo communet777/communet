@@ -1,3 +1,4 @@
+import Pfeil from '../../components/Pfeil'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
 import Link from 'next/link'
@@ -148,8 +149,8 @@ export default function Raum() {
       <div className={styles.container} style={{ maxWidth: 860 }}>
         <div className={styles.header}>
           {kommune.id
-            ? <Link href={`/profil/intern?id=${kommune.id}&tab=raeume&ort=${oid}`} className={styles.back}>← Zurück zu den Räumen</Link>
-            : <Link href="/profil" className={styles.back}>← Profil</Link>}
+            ? <Link href={`/profil/intern?id=${kommune.id}&tab=raeume&ort=${oid}`} className={styles.back}><Pfeil r="links"/> Zurück zu den Räumen</Link>
+            : <Link href="/profil" className={styles.back}><Pfeil r="links"/> Profil</Link>}
           <h1 className={styles.title}>{ort ? ort.titel : 'Raum'}</h1>
         </div>
 
@@ -178,7 +179,7 @@ export default function Raum() {
               {projekte.length === 0 && <p style={{ fontSize: 13, color: 'var(--muted)', margin: '0 0 8px' }}>Noch keine.</p>}
               {projekte.map(p => (
                 <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center', padding: '6px 0', borderBottom: '1px solid var(--border)' }}>
-                  <span><strong>{p.titel}</strong>{p.laufend ? ' ↻ laufend' : ''} <span style={{ color: 'var(--muted)', fontSize: 13 }}>· {aufgaben.filter(a => a.projekt_id === p.id && a.status !== 'fertig').length} offene Aufgaben</span></span>
+                  <span><strong>{p.titel}</strong>{p.laufend ? <> <Pfeil r="wieder"/> laufend</> : ''} <span style={{ color: 'var(--muted)', fontSize: 13 }}>· {aufgaben.filter(a => a.projekt_id === p.id && a.status !== 'fertig').length} offene Aufgaben</span></span>
                   <button type="button" aria-label="Projekt löschen" onClick={() => projektLoeschen(p)} style={{ border: 'none', background: 'none', color: 'var(--muted)', cursor: 'pointer', fontSize: 18, minHeight: 36, minWidth: 36 }}>×</button>
                 </div>
               ))}
@@ -196,7 +197,7 @@ export default function Raum() {
                 const ue = a.faellig && a.faellig < heute
                 return (
                   <div key={a.id} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 10, padding: 10, marginBottom: 8 }}>
-                    <div style={{ fontWeight: 600 }}>{a.intervall_tage ? '↻ ' : ''}{a.titel}</div>
+                    <div style={{ fontWeight: 600 }}>{a.intervall_tage ? <><Pfeil r="wieder"/> </> : ''}{a.titel}</div>
                     <div style={{ fontSize: 13, color: 'var(--muted)' }}>{[projektName(a.projekt_id), wer(a.zustaendig), a.status === 'arbeit' ? 'in Arbeit' : null].filter(Boolean).join(' · ')}</div>
                     {a.faellig && <div style={{ fontSize: 13, color: ue ? '#b3261e' : 'var(--muted)', fontWeight: ue ? 600 : 400 }}>{ue ? 'Überfällig seit ' : 'Fällig '}{kurzDatum(a.faellig)}</div>}
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>

@@ -1,3 +1,4 @@
+import Pfeil from '../../components/Pfeil'
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/router'
 import Link from 'next/link'
@@ -123,7 +124,7 @@ export default function TerminSeite() {
       <Nav/>
       <div className={styles.container} style={{ maxWidth: 860 }}>
         <div className={styles.header}>
-          <button type="button" onClick={zurueck} className={styles.back} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', font: 'inherit' }}>← Zurück</button>
+          <button type="button" onClick={zurueck} className={styles.back} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', font: 'inherit' }}><Pfeil r="links"/> Zurück</button>
           {state === 'ok' && <>
             <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 8 }}>{istTermin ? '📅 Termin' : '🛠️ Projekt'}{kommune?.name ? ` · ${kommune.name}` : ''}</div>
             <h1 className={styles.title} style={{ marginTop: 4 }}>{projekt.titel}</h1>
@@ -176,7 +177,7 @@ export default function TerminSeite() {
                       {liste.map(a => (
                         <div key={a.id} style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', borderTop: '1px solid var(--border)', padding: '8px 0' }}>
                           <div style={{ minWidth: 0 }}>
-                            <div style={{ fontWeight: 600, textDecoration: st === 'fertig' ? 'line-through' : 'none' }}>{a.intervall_tage ? '↻ ' : ''}{a.titel}</div>
+                            <div style={{ fontWeight: 600, textDecoration: st === 'fertig' ? 'line-through' : 'none' }}>{a.intervall_tage ? <><Pfeil r="wieder"/> </> : ''}{a.titel}</div>
                             <div style={{ fontSize: 12, color: 'var(--muted)' }}>{wer(a.zustaendig)}{a.faellig ? ' · fällig ' + new Date(a.faellig + 'T12:00').toLocaleDateString('de-DE', { day: '2-digit', month: 'short' }) : ''}</div>
                           </div>
                           <div style={{ display: 'flex', gap: 6 }}>

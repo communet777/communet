@@ -1,3 +1,4 @@
+import Pfeil from './Pfeil'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { supabase } from '../lib/supabase'
@@ -53,7 +54,7 @@ export default function Raeume({ pid, setMsg }) {
               <span style={{ display: 'flex', gap: 8, fontSize: 12, flexShrink: 0 }}>
                 {o.probleme && <span style={{ color: '#b3261e', fontWeight: 600 }}>Probleme</span>}
                 {offen[o.id] ? <span style={{ color: 'var(--muted)' }}>{offen[o.id]} offen</span> : null}
-                <span style={{ color: 'var(--g)' }}>→</span>
+                <span style={{ color: 'var(--g)' }}><Pfeil/></span>
               </span>
             </Link>
           ))}

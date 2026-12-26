@@ -1,3 +1,4 @@
+import Pfeil from './Pfeil'
 import { useState, useEffect } from 'react'
 import Icon from'./Icon'
 import Link from 'next/link'
@@ -60,9 +61,9 @@ export default function WaterPopup({ w, onClose }) {
       {sum?.n > 0 && <div className={styles.popupDesc}>⭐ {sum.avg.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ({sum.n})</div>}
       {drinkNotes(w, sum || {}).map(n => <div key={n.text} className={n.warn ? styles.popupWarn : styles.popupDesc}>{n.text}</div>)}
       <a href={route} target="_blank" rel="noopener noreferrer" className={styles.popupBtn} style={{ background: color }}>🧭 Route planen</a>
-      <Link href={`/wasserquellen/${encodeURIComponent(w.osm_id)}`} style={{ textAlign: 'center', fontSize: 12, color: 'var(--g)', marginTop: 2 }}>Quelle öffnen →</Link>
+      <Link href={`/wasserquellen/${encodeURIComponent(w.osm_id)}`} style={{ textAlign: 'center', fontSize: 12, color: 'var(--g)', marginTop: 2 }}>Quelle öffnen <Pfeil/></Link>
       {w.wiki_url && (
-        <a href={w.wiki_url} target="_blank" rel="noopener noreferrer" style={{ textAlign: 'center', fontSize: 11, color: 'var(--muted)' }}>Wikipedia ↗</a>
+        <a href={w.wiki_url} target="_blank" rel="noopener noreferrer" style={{ textAlign: 'center', fontSize: 11, color: 'var(--muted)' }}>Wikipedia <Pfeil r="extern"/></a>
       )}
     </div>
   )

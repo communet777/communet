@@ -1,3 +1,4 @@
+import Pfeil from '../../components/Pfeil'
 import { useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '../../lib/supabase'
@@ -46,7 +47,7 @@ export default function PasswortVergessen() {
             <div className={styles.successIcon}>✉️</div>
             <h2>E-Mail gesendet!</h2>
             <p>Schau in dein Postfach und klick auf den Link um dein Passwort zurückzusetzen.</p>
-            <Link href="/auth/login" style={{fontSize:13,color:'var(--g)'}}>← Zur Anmeldung</Link>
+            <Link href="/auth/login" style={{fontSize:13,color:'var(--g)'}}><Pfeil r="links"/> Zur Anmeldung</Link>
           </div>
         )}
       </div>

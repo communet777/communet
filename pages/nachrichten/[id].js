@@ -1,3 +1,4 @@
+import Pfeil from '../../components/Pfeil'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/router'
 import Link from 'next/link'
@@ -59,7 +60,7 @@ export default function Thread() {
     <div style={{minHeight:'100vh',background:'var(--bg)'}}>
       <Nav/>
       <div style={{maxWidth:680,margin:'0 auto',padding:'24px 20px 80px'}}>
-        <Link href="/nachrichten" style={{fontSize:13,color:'var(--muted)',textDecoration:'none'}}>← Nachrichten</Link>
+        <Link href="/nachrichten" style={{fontSize:13,color:'var(--muted)',textDecoration:'none'}}><Pfeil r="links"/> Nachrichten</Link>
         <h1 style={{margin:'10px 0 2px',fontSize:24}}>{info ? info.other_name : '…'}</h1>
         {info && <div style={{fontSize:12,color:'var(--muted)',marginBottom:16}}>
           {info.other_typ === 'person' ? <Link href={`/leute/${info.other_id}`} style={{color:'var(--g)'}}>Profil ansehen</Link> : <Link href={`/profil/p/${info.other_id}`} style={{color:'var(--g)'}}>Kommune ansehen</Link>}

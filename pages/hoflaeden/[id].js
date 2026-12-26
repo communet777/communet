@@ -1,3 +1,4 @@
+import Pfeil from '../../components/Pfeil'
 import{useRouter}from'next/router'
 import Icon from'../../components/Icon'
 import{useState,useEffect}from'react'
@@ -64,7 +65,7 @@ return(
 <div style={{fontSize:40}}>🔒</div>
 <h1 style={{fontFamily:'Georgia,serif',fontWeight:400,fontSize:22,margin:0}}>{t('supply_locked_title')}</h1>
 <p style={{color:'var(--muted)',maxWidth:420,margin:0}}>{t('supply_locked_desc')}</p>
-<Link href="/auth/login"className={supplyStyles.popupBtn}style={{padding:'10px 28px',display:'inline-block'}}>{t('supply_login_cta')}</Link>
+<Link href="/auth/login"className={supplyStyles.popupBtn}style={{padding:'10px 28px',display:'inline-block'}}>{t('supply_login_cta')} <Pfeil/></Link>
 </div>
 </div>
 )
@@ -74,7 +75,7 @@ if(!loading&&!hof){
 return(
 <div>
 <Nav/>
-<div style={{padding:48,textAlign:'center',color:'var(--muted)'}}>{t('hof_not_found')} — <Link href="/versorgung"style={{color:'var(--g)'}}>{t('hof_back')}</Link></div>
+<div style={{padding:48,textAlign:'center',color:'var(--muted)'}}>{t('hof_not_found')} — <Link href="/versorgung"style={{color:'var(--g)'}}><Pfeil r="links"/> {t('hof_back')}</Link></div>
 </div>
 )
 }
@@ -107,7 +108,7 @@ return(
 </div>
 <FarmCommunityLink farmId={id} style={{marginTop:10,display:'inline-flex'}}/>
 </div>
-<Link href="/versorgung"className={styles.inviteBtn}>{t('hof_back')}</Link>
+<Link href="/versorgung"className={styles.inviteBtn}><Pfeil r="links"/> {t('hof_back')}</Link>
 </div>
 
 <div className={styles.content}>
@@ -146,7 +147,7 @@ return(
 }
 {hof.quelle_url&&
 <div className={styles.section}>
-<a href={hof.quelle_url}target="_blank"rel="noopener noreferrer"style={{fontSize:11,color:'var(--muted)'}}>{t('hof_source')} ↗</a>
+<a href={hof.quelle_url}target="_blank"rel="noopener noreferrer"style={{fontSize:11,color:'var(--muted)'}}>{t('hof_source')} <Pfeil r="extern"/></a>
 </div>
 }
 </div>

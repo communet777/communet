@@ -1,3 +1,4 @@
+import Pfeil from '../../components/Pfeil'
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/router'
 import Link from 'next/link'
@@ -79,7 +80,7 @@ export default function ProfilBearbeiten() {
       <Nav/>
       <div className={styles.container}>
         <div className={styles.header}>
-          <Link href="/profil" className={styles.back}>← Profil</Link>
+          <Link href="/profil" className={styles.back}><Pfeil r="links"/> Profil</Link>
           <h1 className={styles.title}>Profil bearbeiten</h1>
         </div>
 
