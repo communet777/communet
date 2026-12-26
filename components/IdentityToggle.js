@@ -9,6 +9,9 @@ export function Avatar({ p, size = 26 }) {
   return <span aria-hidden="true" style={{ width: size, height: size, borderRadius: '50%', background: '#E9AD55', color: '#173F4A', fontSize: Math.round(size * 0.4), fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{initialen}</span>
 }
 
+// Seiten, die zu einer Gemeinschaft gehören: beim Wechsel zur Person zurück auf das eigene Profil
+const GEM_SEITEN = ['/profil/mitglieder', '/profil/kommune', '/profil/intern', '/profil/termin', '/profil/raum']
+
 export function useGemeinschaft() {
   const { profiles, active } = useActiveProfile()
   const kommunen = profiles.filter(p => p.typ === 'kommune')
@@ -29,10 +32,10 @@ export default function IdentityToggle({ kompakt }) {
   })
   return (
     <div role="group" aria-label="Unterwegs als" style={{ display: 'flex', alignItems: 'center', padding: 3, borderRadius: 999, background: 'var(--card)', border: '1px solid var(--border)', flexShrink: 0 }}>
-      <button type="button" aria-pressed={!alsGem} onClick={() => setActiveId(person.id)} style={seite(!alsGem)}>
+      <button type="button" aria-pressed={!alsGem} onClick={() => { setActiveId(person.id); if (GEM_SEITEN.some(x => router.pathname.startsWith(x))) router.push('/profil') }} style={seite(!alsGem)}>
         <Avatar p={person} size={kompakt ? 22 : 26}/>{kompakt ? null : (person.name || 'Ich')}
       </button>
-      <button type="button" aria-pressed={alsGem} onClick={() => { setActiveId(gem.id); if (!router.pathname.startsWith('/profil')) router.push('/profil') }}
+      <button type="button" aria-pressed={alsGem} onClick={() => { setActiveId(gem.id); if (router.pathname !== '/profil') router.push('/profil') }}
         style={{ ...seite(alsGem), padding: kompakt ? '3px 10px' : '4px 14px', boxShadow: alsGem ? '0 0 0 2px #E9AD55' : 'none' }}>
         🏡 {gem.name || 'Gemeinschaft'}
       </button>
