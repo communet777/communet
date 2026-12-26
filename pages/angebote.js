@@ -98,6 +98,13 @@ const[locSearch,setLocSearch]=useState('')
 const[locSuggestions,setLocSuggestions]=useState([])
 const[locOpen,setLocOpen]=useState(false)
 const debounceRef=useRef(null)
+const[meineGem,setMeineGem]=useState({})
+const[favs,setFavs]=useState([])
+const[pastOpen,setPastOpen]=useState(false)
+useEffect(()=>{if(!user?.id)return
+supabase.from('kommune_members').select('kommune_id,rolle').eq('user_id',user.id).then(({data})=>{const m={};(data||[]).forEach(r=>{m[r.kommune_id]=r.rolle});setMeineGem(m)})
+supabase.from('favorites').select('community_id').eq('user_id',user.id).then(({data})=>setFavs((data||[]).map(r=>r.community_id)))
+},[user?.id])
 
 useEffect(()=>{
 async function load(){
@@ -151,12 +158,59 @@ if(d>radius)return false
 return true
 })
 
+const heute=new Date().toISOString().slice(0,10)
+const endeVon=o=>o.bis||o.datum||o.von||null
+const startVon=o=>o.datum||o.von||null
+const vorbei=o=>{const e=endeVon(o);return !!e&&e<heute}
+const veranstaltest=o=>meineGem[o.kommune_id]==='bewohner'&&!!startVon(o)
+const istDabei=o=>veranstaltest(o)||mine[o.id]==='angenommen'||mine[o.id]==='angefragt'
+const ausGem=o=>!!meineGem[o.kommune_id]||favs.includes(o.kommune_id)
+const nachDatum=(a,b)=>(startVon(a)||'9999').localeCompare(startVon(b)||'9999')
+const dabei=offers.filter(o=>istDabei(o)&&!vorbei(o)).sort(nachDatum)
+const gemListe=offers.filter(o=>!istDabei(o)&&ausGem(o)&&!vorbei(o)).sort(nachDatum)
+const vergangen=offers.filter(o=>vorbei(o)&&(istDabei(o)||ausGem(o))).sort((a,b)=>endeVon(b).localeCompare(endeVon(a)))
+const entdecken=filtered.filter(o=>!vorbei(o)&&!istDabei(o)&&!ausGem(o))
+const kurz=d=>new Date(d).toLocaleDateString('de-DE',{day:'numeric',month:'short'})
 return(
-<div className={styles.personWrap}>
+<div className={styles.personWrap} style={{maxWidth:1180}}>
+<style jsx global>{`
+.ang-raster{display:block}
+.ang-seite{margin-bottom:28px}
+@media(min-width:900px){.ang-raster{display:grid;grid-template-columns:300px minmax(0,1fr);gap:36px;align-items:start}.ang-seite{position:sticky;top:90px;margin-bottom:0}}
+.ang-zeile{display:flex;gap:12px;align-items:center;background:var(--card,#fff);border-radius:10px;padding:10px 12px;margin-bottom:8px;text-decoration:none;color:inherit}
+.ang-tag{min-width:44px;text-align:center;border-right:1px solid var(--border);padding-right:10px}
+.ang-tag b{display:block;font-size:20px;font-weight:600;color:var(--g);line-height:1.1}
+.ang-tag span{font-size:11px;color:var(--muted)}
+.ang-h{font-size:18px;font-weight:600;margin:0 0 10px}
+.ang-vg{display:flex;gap:10px;padding:8px 2px;border-bottom:1px solid var(--border);color:var(--muted);font-size:13px;text-decoration:none}
+`}</style>
 <div className={styles.header}>
 <h1 className={styles.title}>Angebote</h1>
-<p className={styles.sub}>Was Kommunen anbieten — Workaway, Besuche, Workshops und mehr</p>
 </div>
+{loading&&<div className={styles.loading}>Lädt...</div>}
+{!loading&&<div className="ang-raster">
+<div className="ang-seite">
+<div className="ang-h">Du bist dabei</div>
+{dabei.length===0&&<div style={{fontSize:14,color:'var(--muted)',fontStyle:'italic',padding:'4px 2px'}}>Noch nichts eingetragen.</div>}
+{dabei.map(o=>{const st=startVon(o);const d=st?new Date(st):null;return(
+<Link key={o.id} href={`/angebote/${o.id}`} className="ang-zeile">
+<div className="ang-tag">{d?<><b>{d.getDate()}</b><span>{d.toLocaleDateString('de-DE',{month:'short'})}</span></>:<span>offen</span>}</div>
+<div style={{minWidth:0}}><div style={{fontWeight:600}}>{o.titel}</div>
+<div style={{fontSize:13,color:'var(--muted)'}}>{o.kommune_name}{o.bis&&o.bis!==st?' · bis '+kurz(o.bis):''}{o.uhrzeit?' · '+o.uhrzeit.slice(0,5)+' Uhr':''}</div>
+<span style={{display:'inline-block',marginTop:3,fontSize:11,borderRadius:10,padding:'1px 8px',background:veranstaltest(o)?'#e3efe5':mine[o.id]==='angefragt'?'#f2e8d6':'#e3efe5',color:veranstaltest(o)?'#2f6a40':mine[o.id]==='angefragt'?'#6b4e16':'#2f6a40'}}>{veranstaltest(o)?'du veranstaltest':mine[o.id]==='angefragt'?'angefragt':'du bist dabei'}</span></div>
+</Link>)})}
+{vergangen.length>0&&<div style={{marginTop:24}}>
+<button onClick={()=>setPastOpen(v=>!v)} style={{background:'none',border:'none',padding:0,cursor:'pointer',fontSize:15,color:'var(--muted)',fontFamily:'inherit'}}>Vergangene Termine ({vergangen.length}) {pastOpen?'▾':'▸'}</button>
+{pastOpen&&<div style={{marginTop:6}}>{vergangen.map(o=>(
+<Link key={o.id} href={`/angebote/${o.id}`} className="ang-vg"><span style={{minWidth:54}}>{kurz(startVon(o))}</span><span style={{fontWeight:500}}>{o.titel}</span></Link>))}</div>}
+</div>}
+</div>
+<div>
+<div className="ang-h">Aus deinen Gemeinschaften</div>
+<div style={{fontSize:13,color:'var(--muted)',margin:'-6px 0 12px'}}>Gemeinschaften, in denen du Bewohner oder Gast bist, und deine Favoriten</div>
+{gemListe.length===0?<div style={{fontSize:14,color:'var(--muted)',fontStyle:'italic',background:'rgba(255,255,255,.45)',borderRadius:10,padding:14}}>Gerade nichts Neues, wo du noch nicht dabei bist.</div>
+:<div className={styles.grid}>{gemListe.map(o=><OfferCard key={o.id}o={{...o,my_status:mine[o.id]||null}}href={`/angebote/${o.id}`}/>)}</div>}
+<div className="ang-h" style={{marginTop:32}}>Alles entdecken</div>
 <div className={styles.toolbar}>
 <div className={styles.searchWrap}><span>🔍</span><input type="text" placeholder="Stichwort, Kommune..." value={search} onChange={e=>setSearch(e.target.value)} className={styles.search}/></div>
 <div className={styles.pills}>
@@ -185,9 +239,10 @@ return(
 </div>
 </div>
 </div>
-{loading&&<div className={styles.loading}>Lädt...</div>}
-{!loading&&filtered.length===0&&<div className={styles.empty}><div style={{marginBottom:12}}><Icon name="stern" size={40}/></div><p>Keine Angebote gefunden.</p></div>}
-<div className={styles.grid}>{sortMineFirst(filtered,mine).map(o=><OfferCard key={o.id}o={{...o,my_status:mine[o.id]||null}}href={`/angebote/${o.id}`}/>)}</div>
+{entdecken.length===0&&<div className={styles.empty}><div style={{marginBottom:12}}><Icon name="stern" size={40}/></div><p>Keine weiteren Angebote gefunden.</p></div>}
+<div className={styles.grid}>{entdecken.map(o=><OfferCard key={o.id}o={{...o,my_status:mine[o.id]||null}}href={`/angebote/${o.id}`}/>)}</div>
+</div>
+</div>}
 <BackToTop/>
 </div>
 )
