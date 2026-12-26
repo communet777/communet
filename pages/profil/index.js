@@ -57,30 +57,6 @@ export default function Profil() {
 
   async function handleSignOut() { await signOut(); router.push('/') }
 
-  // Gemeinschaft mit Internem Bereich: volle Breite, oben nur eine schmale Kopfzeile
-  if (isKommune && internAktiv) return (
-    <div className={styles.page}>
-      <Nav/>
-      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '24px 20px 40px', boxSizing: 'border-box' }}>
-        {isPending && <div className={styles.pendingBanner}>⏳ Wartet auf Freischaltung</div>}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', marginBottom: 18 }}>
-          <div style={{ width: 52, height: 52, borderRadius: '50%', background: 'var(--gl, #EAD9B8)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0 }}>
-            {profile?.avatar_url ? <img src={profile.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }}/> : <TypIcon typ={profile?.kommune_typ} size={28}/>}
-          </div>
-          <div style={{ flex: '1 1 200px', minWidth: 0 }}>
-            <h1 style={{ margin: 0, fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 32, lineHeight: 1.1, color: 'var(--g)' }}>{name}</h1>
-            <div style={{ fontSize: 13, color: 'var(--muted)' }}>{profile?.kommune_typ || 'Gemeinschaft'}{profile?.hidden ? ' · 🔒 Versteckt – nur für Bewohner und Gäste sichtbar' : ''}</div>
-          </div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <Link href={`/profil/mitglieder?id=${active?.id}`} style={{ fontSize: 14, color: 'var(--g)', border: '1px solid var(--border)', borderRadius: 999, padding: '8px 14px' }}>👥 Mitglieder &amp; Rollen</Link>
-            <Link href={`/profil/kommune?id=${active?.id}`} style={{ fontSize: 14, color: 'var(--g)', border: '1px solid var(--border)', borderRadius: 999, padding: '8px 14px' }}>Profil bearbeiten</Link>
-          </div>
-        </div>
-        <InternInhalt pid={active.id} user={user}/>
-      </div>
-    </div>
-  )
-
   return (
     <div className={styles.page}>
       <Nav/>
@@ -101,20 +77,19 @@ export default function Profil() {
             {profile?.bio && <p className={styles.bio}>{profile.bio}</p>}
             <div className={styles.since}>Mitglied seit {since}</div>
             <div className={styles.divider}/>
-            <ProfileSwitcher style={{width:'100%',maxWidth:'none',marginBottom:10}}/>
             {profile?.hidden && <div className={styles.meta}>🔒 Versteckt – nur für Bewohner und Gäste sichtbar</div>}
             <Link href={isKommune ? `/profil/kommune?id=${active?.id}` : '/profil/bearbeiten'} className={styles.btnPrimary}>Profil bearbeiten</Link>
             {isKommune && <Link href={`/profil/mitglieder?id=${active?.id}`} className={styles.btnSecondary} style={{marginTop:8}}>👥 Mitglieder &amp; Rollen</Link>}
             <div className={styles.actions}>
               {earlyAccess && !profiles.some(p => p.typ === 'kommune' && !p.managed) && <Link href="/profil/kommune?neu=1" className={styles.btnSecondary}><Icon name="globus"/> Neue Kommune</Link>}
-              <Link href="/favoriten" className={styles.btnSecondary}><Icon name="stern"/> Favoriten</Link>
+              {!isKommune && <Link href="/favoriten" className={styles.btnSecondary}><Icon name="stern"/> Favoriten</Link>}
             </div>
-            <button className={styles.signOut} onClick={handleSignOut}>Abmelden</button>
+            {!isKommune && <button className={styles.signOut} onClick={handleSignOut}>Abmelden</button>}
           </div>
         </aside>
 
         <main className={styles.feed}>
-          {isKommune && internAktiv ? <><h1 className={styles.feedTitle} style={{marginTop:0}}>Interner Bereich</h1><InternInhalt pid={active.id} user={user}/></> : (<>
+          {isKommune && internAktiv ? <><InternInhalt pid={active.id} user={user}/></> : (<>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:12,flexWrap:'wrap'}}>
 <h2 className={styles.feedTitle}>Dein Feed</h2>
 <Link href="/feed" style={{fontSize:12,color:'var(--g)'}}>Als eigene Seite öffnen →</Link>

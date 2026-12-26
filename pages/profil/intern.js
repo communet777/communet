@@ -143,12 +143,17 @@ export function InternInhalt({ pid, user, onName }) {
   useEffect(() => {
     const q = router.query.tab === 'karte' ? 'raeume' : router.query.tab
     let t = TABS_OK.includes(q) ? q : null
-    if (!t) { try { t = window.localStorage.getItem('cn-intern-tab:' + pid) } catch {} }
+    if (!t) {
+      try {
+        const g = JSON.parse(window.localStorage.getItem('cn-intern-tab:' + pid) || 'null')
+        if (g && g.t && Date.now() - g.at < 30 * 60 * 1000) t = g.t
+      } catch {}
+    }
     if (TABS_OK.includes(t)) setTab(t)
   }, [router.query.tab, pid])
   function waehleTab(t) {
     setTab(t)
-    try { window.localStorage.setItem('cn-intern-tab:' + pid, t) } catch {}
+    try { window.localStorage.setItem('cn-intern-tab:' + pid, JSON.stringify({ t, at: Date.now() })) } catch {}
     router.replace({ pathname: router.pathname, query: { ...router.query, tab: t } }, undefined, { shallow: true, scroll: false })
   }
 
