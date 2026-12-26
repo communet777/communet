@@ -21,6 +21,12 @@ export default function AngebotDetail() {
   const [offer, setOffer] = useState(null)
   const [kommune, setKommune] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [bewohner, setBewohner] = useState(false)
+  useEffect(() => {
+    if (!user?.id || !offer?.kommune_id) return
+    supabase.from('kommune_members').select('rolle').eq('user_id', user.id).eq('kommune_id', offer.kommune_id).maybeSingle()
+      .then(({ data }) => setBewohner(data?.rolle === 'bewohner'))
+  }, [user?.id, offer?.kommune_id])
 
   useEffect(() => {
     if (!id) return
@@ -168,6 +174,11 @@ export default function AngebotDetail() {
                     {r.status !== 'abgelehnt' && <button onClick={()=>setStatus(r.user_id,'abgelehnt')} style={{padding:'6px 12px',borderRadius:8,border:'1.5px solid var(--border)',background:'transparent',color:'var(--muted)',fontSize:12,cursor:'pointer'}}>{r.status === 'angenommen' ? 'Entfernen' : 'Ablehnen'}</button>}
                   </div>
                 ))}
+              </div>
+            ) : bewohner ? (
+              <div style={{display:'flex',gap:12,alignItems:'center',flexWrap:'wrap'}}>
+                <div style={{flex:1,minWidth:200,fontSize:14}}><b>Du bist Bewohner von {kommune?.name || 'dieser Gemeinschaft'}</b> und damit automatisch dabei. Eine Anfrage brauchst du nicht.</div>
+                <Link href={`/profil/termin?offer=${id}`} style={{padding:'10px 18px',borderRadius:10,background:'var(--g)',color:'white',fontWeight:600,fontSize:14,textDecoration:'none'}}>Zur Organisation</Link>
               </div>
             ) : (
               <div>
