@@ -394,18 +394,22 @@ function Kalender({ pid, bewohner, versteckt, setMsg, onProjekt }) {
           <button type="button" style={btnLight} aria-label="Nächster Monat" onClick={() => setMonat(new Date(monat.getFullYear(), monat.getMonth() + 1, 1))}>›</button>
           <button type="button" style={btnLight} onClick={() => { const d = new Date(); setMonat(new Date(d.getFullYear(), d.getMonth(), 1)) }}>Heute</button>
         </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          <select value={artFilter} onChange={e => setArtFilter(e.target.value)} aria-label="Art filtern" style={{ ...input, width: 'auto' }}>
+        <div className="kal-werkzeug">
+          <div className="kal-paar">
+          <select value={artFilter} onChange={e => setArtFilter(e.target.value)} aria-label="Art filtern" style={{ ...input, width: 'auto', minWidth: 0 }}>
             <option value="alle">Alles anzeigen</option>
             <option value="anwesenheit">Nur Anwesenheit</option>
             <option value="termin">Nur Projekte & Termine</option>
           </select>
-          <select value={visFilter} onChange={e => setVisFilter(e.target.value)} aria-label="Sichtbarkeit filtern" style={{ ...input, width: 'auto' }}>
+          <select value={visFilter} onChange={e => setVisFilter(e.target.value)} aria-label="Sichtbarkeit filtern" style={{ ...input, width: 'auto', minWidth: 0 }}>
             <option value="alle">Alle Sichtbarkeiten</option>
             {visOptionen.map(v => <option key={v.value} value={v.value}>{v.label}</option>)}
           </select>
-          {bewohner && <button type="button" style={btn} onClick={() => { setF(x => ({ ...x, art: 'anwesenheit' })); setNeu(n => !n) }}>{neu ? 'Abbrechen' : '+ Anwesenheit'}</button>}
-          {bewohner && onProjekt && <button type="button" style={btnLight} onClick={onProjekt}>+ Projekt / Termin</button>}
+          </div>
+          {bewohner && <div className="kal-paar">
+          <button type="button" style={btn} onClick={() => { setF(x => ({ ...x, art: 'anwesenheit' })); setNeu(n => !n) }}>{neu ? 'Abbrechen' : '+ Anwesenheit'}</button>
+          {onProjekt && <button type="button" style={btnLight} onClick={onProjekt}>+ Projekt / Termin</button>}
+          </div>}
         </div>
       </div>
 
@@ -460,6 +464,10 @@ function Kalender({ pid, bewohner, versteckt, setMsg, onProjekt }) {
       )}
 
       <style jsx global>{`
+        .kal-werkzeug { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .kal-paar { display: flex; gap: 8px; align-items: center; }
+        .kal-paar > * { white-space: nowrap; }
+        @media (max-width: 700px) { .kal-werkzeug, .kal-paar { width: 100%; } .kal-paar > * { flex: 1 1 0; } }
         .kal-raster { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
         @media (min-width: 900px) { .kal-raster { grid-template-columns: minmax(0, 1fr) 110px; } }
         .kal-naechte { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 2px; padding-top: 30px; }
