@@ -146,7 +146,7 @@ export function InternInhalt({ pid, user, onName }) {
     if (!t) {
       try {
         const g = JSON.parse(window.localStorage.getItem('cn-intern-tab:' + pid) || 'null')
-        if (g && g.t && Date.now() - g.at < 30 * 60 * 1000) t = g.t
+        if (g && g.t && Date.now() - g.at < 20 * 60 * 1000) t = g.t
       } catch {}
     }
     if (TABS_OK.includes(t)) setTab(t)
