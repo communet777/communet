@@ -105,7 +105,8 @@ export default function AppPage() {
                 ) : (
                   <>
                     <li>{en ? 'In Chrome or Edge, click the install icon in the address bar.' : 'Klicke in Chrome oder Edge auf das Installieren-Symbol in der Adressleiste.'}</li>
-                    <li>{en ? 'On iPhone, Android and tablets the app works best.' : 'Am besten funktioniert die App auf Handy und Tablet.'}</li>
+                    <li>{en ? 'Safari on Mac (macOS Sonoma or newer): menu “File” → “Add to Dock”.' : 'Safari am Mac (ab macOS Sonoma): Menü „Ablage“ → „Zum Dock hinzufügen“.'}</li>
+                    <li>{en ? 'Communet then opens in its own window with its own icon.' : 'Communet öffnet sich dann in einem eigenen Fenster mit eigenem Symbol.'}</li>
                   </>
                 )}
               </ol>

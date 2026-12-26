@@ -57,6 +57,30 @@ export default function Profil() {
 
   async function handleSignOut() { await signOut(); router.push('/') }
 
+  // Gemeinschaft mit Internem Bereich: volle Breite, oben nur eine schmale Kopfzeile
+  if (isKommune && internAktiv) return (
+    <div className={styles.page}>
+      <Nav/>
+      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '24px 20px 40px', boxSizing: 'border-box' }}>
+        {isPending && <div className={styles.pendingBanner}>⏳ Wartet auf Freischaltung</div>}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', marginBottom: 18 }}>
+          <div style={{ width: 52, height: 52, borderRadius: '50%', background: 'var(--gl, #EAD9B8)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0 }}>
+            {profile?.avatar_url ? <img src={profile.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }}/> : <TypIcon typ={profile?.kommune_typ} size={28}/>}
+          </div>
+          <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+            <h1 style={{ margin: 0, fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 32, lineHeight: 1.1, color: 'var(--g)' }}>{name}</h1>
+            <div style={{ fontSize: 13, color: 'var(--muted)' }}>{profile?.kommune_typ || 'Gemeinschaft'}{profile?.hidden ? ' · 🔒 Versteckt – nur für Bewohner und Gäste sichtbar' : ''}</div>
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <Link href={`/profil/mitglieder?id=${active?.id}`} style={{ fontSize: 14, color: 'var(--g)', border: '1px solid var(--border)', borderRadius: 999, padding: '8px 14px' }}>👥 Mitglieder &amp; Rollen</Link>
+            <Link href={`/profil/kommune?id=${active?.id}`} style={{ fontSize: 14, color: 'var(--g)', border: '1px solid var(--border)', borderRadius: 999, padding: '8px 14px' }}>Profil bearbeiten</Link>
+          </div>
+        </div>
+        <InternInhalt pid={active.id} user={user}/>
+      </div>
+    </div>
+  )
+
   return (
     <div className={styles.page}>
       <Nav/>

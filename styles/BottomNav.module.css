@@ -6,3 +6,8 @@
   .badge{position:absolute;top:0;left:calc(50% + 6px);background:#E9AD55;color:#173F4A;border-radius:10px;min-width:16px;padding:0 4px;font-size:10px;font-weight:700;text-align:center}
   .spacer{height:calc(64px + env(safe-area-inset-bottom))}
 }
+@media (max-width:768px){
+  .mitte{justify-content:flex-end}
+  .mitteKreis{width:50px;height:50px;margin-top:-26px;border-radius:50%;background:#E9AD55;border:4px solid #173F4A;display:flex;align-items:center;justify-content:center;font-size:22px}
+  .mitteName{max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#E9AD55;font-weight:600}
+}
