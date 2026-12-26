@@ -87,7 +87,7 @@ export default function ProjektTermin({ pid, user, projekt, versteckt, setMsg, o
         </div>
         <label style={label}>Wer sieht es<select style={input} value={offer.sichtbarkeit} onChange={e => sichtbarkeit(e.target.value)}>{optionen.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
       </div>}
-      <OfferOrganisation offer={offer} asId={pid} role="owner" chat={isOwner} onOfferChange={p => setOffer(o => ({ ...o, ...p }))}/>
+      <OfferOrganisation offer={offer} asId={pid} role="owner" selbstDabei chat={isOwner} onOfferChange={p => setOffer(o => ({ ...o, ...p }))}/>
     </div>
   )
 }

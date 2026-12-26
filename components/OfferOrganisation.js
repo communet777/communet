@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import OfferChat from './OfferChat'
+
+// Bewohner bei Terminen der eigenen Gemeinschaft: Veranstalter UND Teilnehmer zugleich
+const SelbstDabei = createContext(false)
 import OfferFiles from './OfferFiles'
 
 const CATS = ['Vorspeise', 'Hauptgericht', 'Beilage', 'Dessert', 'Getränke', 'Material / Sonstiges']
@@ -95,6 +98,7 @@ function MoveSelect({ dish, days, onMove, off = [] }) {
 }
 
 function Dishes({ offer, asId, isOwner, store }) {
+  const mit = useContext(SelbstDabei)
   const { list, err, add, act, move, edit } = store
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState({ name: '', category: CATS[1], note: '', tags: [] })
@@ -125,7 +129,7 @@ function Dishes({ offer, asId, isOwner, store }) {
                 {d.tag && d.slot && <div style={{ fontSize: 12, color: 'var(--g)' }}>🍲 {dayShort(d.tag)} · {d.slot}</div>}
               </div>
               <span style={{ fontSize: 12, color: d.claimed_by ? 'var(--text)' : 'var(--muted)' }}>{d.claimed_by ? (d.mine ? '✓ Du bringst mit' : `✓ ${d.claimed_name || 'Jemand'}`) : '🙋 Gesucht'}</span>
-              {!d.claimed_by && !isOwner && <button style={btn} onClick={() => act(d.id, 'claim')}>Ich bring’s</button>}
+              {!d.claimed_by && (!isOwner || mit) && <button style={btn} onClick={() => act(d.id, 'claim')}>Ich bring’s</button>}
               {(d.can_move || isOwner) && <button style={ghost} onClick={() => setEditing(d.id)}>✏️ Bearbeiten</button>}
               {d.mine && <button style={ghost} onClick={() => act(d.id, 'release')}>Zurückziehen</button>}
               {isOwner && !d.mine && <button style={ghost} onClick={() => act(d.id, 'delete')}>Entfernen</button>}
@@ -147,7 +151,8 @@ function Dishes({ offer, asId, isOwner, store }) {
             return <button type="button" key={t} onClick={() => setForm(f => ({ ...f, tags: on ? f.tags.filter(x => x !== t) : [...f.tags, t] }))} style={{ ...ghost, background: on ? 'var(--g)' : 'transparent', color: on ? 'white' : 'var(--muted)' }}>{t}</button>
           })}
         </div>
-        {isOwner && <div style={{ fontSize: 12, color: 'var(--muted)' }}>Als Kommune trägst du Wünsche ein – Teilnehmende übernehmen sie mit „Ich bring’s“. Selbst etwas mitbringen kannst du mit deinem persönlichen Profil.</div>}
+        {isOwner && mit && <div style={{ fontSize: 12, color: 'var(--muted)' }}>Trage Wünsche ein. Mit „Ich bring’s“ übernimmst du selbst etwas davon.</div>}
+        {isOwner && !mit && <div style={{ fontSize: 12, color: 'var(--muted)' }}>Als Kommune trägst du Wünsche ein – Teilnehmende übernehmen sie mit „Ich bring’s“. Selbst etwas mitbringen kannst du mit deinem persönlichen Profil.</div>}
         <div><button type="submit" style={btn} disabled={!form.name.trim()}>{isOwner ? 'Wunsch eintragen' : dupe ? 'Trotzdem eintragen' : 'Ich bringe mit'}</button></div>
       </form>
       {err && <p style={{ color: '#b3261e', fontSize: 13, margin: '8px 0 0' }}>{err}</p>}
@@ -431,7 +436,7 @@ function MealItem({ d, isOwner, store, days, off }) {
       <div style={{ fontSize: 14, fontWeight: 600, wordBreak: 'break-word' }}>{d.name}{d.tags?.map(t => <span key={t} style={{ marginLeft: 4, fontSize: 10, fontWeight: 400, background: '#E1ECEE', color: 'var(--g)', borderRadius: 10, padding: '1px 6px' }}>{t}</span>)}</div>
       <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
         <span style={{ fontSize: 12, color: d.claimed_by ? 'var(--muted)' : '#b3261e' }}>{d.claimed_by ? (d.mine ? '👩‍🍳 Du' : `👩‍🍳 ${d.claimed_name || 'Jemand'}`) : '🙋 Gesucht'}</span>
-        {!d.claimed_by && !isOwner && <button style={miniBtn} onClick={() => act(d.id, 'claim')}>Ich bring’s</button>}
+        {!d.claimed_by && (!isOwner || mit) && <button style={miniBtn} onClick={() => act(d.id, 'claim')}>Ich bring’s</button>}
         {(d.can_move || isOwner || d.mine) && <button style={{ ...mini, border: 'none', padding: '2px 4px' }} onClick={() => setMore(v => !v)} aria-label="Mehr">⋯</button>}
       </div>
       {more && (
@@ -448,6 +453,7 @@ function MealItem({ d, isOwner, store, days, off }) {
 
 // Eine Mahlzeit (z.B. Abendessen) eines Tages in der rechten Spalte
 function MealSlot({ offer, isOwner, store, mealOff, day, sl, days }) {
+  const mit = useContext(SelbstDabei)
   const [quick, setQuick] = useState(false)
   const [name, setName] = useState('')
   if (mealOff.isOff(day, sl)) return sl === 'Snacks' ? null : <div style={{ fontSize: 12, color: 'var(--muted)', padding: '2px 0' }}>{sl}: kein Essen</div>
@@ -502,6 +508,7 @@ function MealsExtras({ offer, isOwner, store, onOfferChange, days }) {
 }
 
 function Rides({ offer, asId, isOwner }) {
+  const mit = useContext(SelbstDabei)
   const [list, setList] = useState([])
   const [err, setErr] = useState('')
   const [open, setOpen] = useState(false)
@@ -543,7 +550,7 @@ function Rides({ offer, asId, isOwner }) {
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>{free > 0 ? `${free} von ${r.plaetze} Plätzen frei` : 'voll'}</div>
               </div>
-              {!isOwner && !r.mine && !r.i_ride && free > 0 && <button style={btn} onClick={() => act(r.id, 'join')}>{list.some(x => x.i_ride) ? 'Wechseln' : 'Mitfahren'}</button>}
+              {(!isOwner || mit) && !r.mine && !r.i_ride && free > 0 && <button style={btn} onClick={() => act(r.id, 'join')}>{list.some(x => x.i_ride) ? 'Wechseln' : 'Mitfahren'}</button>}
               {r.i_ride && <button style={ghost} onClick={() => act(r.id, 'leave')}>Aussteigen</button>}
               {(r.mine || isOwner) && <button style={ghost} onClick={() => act(r.id, 'delete')}>{r.mine ? 'Löschen' : 'Entfernen'}</button>}
             </div>
@@ -551,8 +558,8 @@ function Rides({ offer, asId, isOwner }) {
           </div>
         )
       })}
-      {isOwner && <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 8 }}>Als Kommune kannst du keine Fahrt anbieten. Wechsle zu deinem persönlichen Profil, um selbst mitzufahren.</div>}
-      {!isOwner && !hasOwn && !open && <button style={{ ...btn, marginTop: 12 }} onClick={() => setOpen(true)}>🚗 Ich komme mit dem Auto</button>}
+      {isOwner && !mit && <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 8 }}>Als Kommune kannst du keine Fahrt anbieten. Wechsle zu deinem persönlichen Profil, um selbst mitzufahren.</div>}
+      {(!isOwner || mit) && !hasOwn && !open && <button style={{ ...btn, marginTop: 12 }} onClick={() => setOpen(true)}>🚗 Ich komme mit dem Auto</button>}
       {open && (
         <form onSubmit={add} style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 8 }}>
@@ -623,7 +630,7 @@ function useNeu(offer, asId, chat, cur, taskIds, dishIds) {
   return zahl
 }
 
-export default function OfferOrganisation({ offer, asId, role, chat, onOfferChange }) {
+export default function OfferOrganisation({ offer, asId, role, chat, onOfferChange, selbstDabei }) {
   const isOwner = role === 'owner'
   const modus = offer.essen_modus
   const store = useDishes(offer, asId)
@@ -661,6 +668,7 @@ export default function OfferOrganisation({ offer, asId, role, chat, onOfferChan
   }
   const buffet = modus !== 'gemeinschaft' && modus !== 'versorgt'
   return (
+    <SelbstDabei.Provider value={!!selbstDabei}>
     <div style={card}>
       <div role="tablist" style={{ display: 'grid', gridTemplateColumns: `repeat(${tabs.length}, minmax(0,1fr))`, gap: 2, background: 'var(--bg)', borderRadius: 12, padding: 3, marginBottom: 16 }}>
         {tabs.map(([k, ic, l]) => {
@@ -714,5 +722,6 @@ export default function OfferOrganisation({ offer, asId, role, chat, onOfferChan
       {cur === 'dateien' && chat && <OfferFiles offerId={offer.id} asId={asId} isOwner={isOwner}/>}
       </div>
     </div>
+    </SelbstDabei.Provider>
   )
 }
