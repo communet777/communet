@@ -32,7 +32,7 @@ export default function IdentityToggle({ kompakt }) {
   })
   return (
     <div role="group" aria-label="Unterwegs als" style={{ display: 'flex', alignItems: 'center', padding: 3, borderRadius: 999, background: 'var(--card)', border: '1px solid var(--border)', flexShrink: 0 }}>
-      <button type="button" aria-pressed={!alsGem} onClick={() => { setActiveId(person.id); if (GEM_SEITEN.some(x => router.pathname.startsWith(x))) router.push('/profil') }} style={seite(!alsGem)}>
+      <button type="button" aria-pressed={!alsGem} onClick={() => { const warSchon = !alsGem; setActiveId(person.id); if ((warSchon || GEM_SEITEN.some(x => router.pathname.startsWith(x))) && router.pathname !== '/profil') router.push('/profil') }} style={seite(!alsGem)}>
         <Avatar p={person} size={kompakt ? 22 : 26}/>{kompakt ? null : (person.name || 'Ich')}
       </button>
       <button type="button" aria-pressed={alsGem} onClick={() => { setActiveId(gem.id); if (router.pathname !== '/profil') router.push('/profil') }}
